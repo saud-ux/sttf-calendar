@@ -561,7 +561,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
           <select id="quickAlarm"><option value="">اختر…</option><option value="1d">قبلها بيوم</option><option value="1w">قبلها بأسبوع</option><option value="1h">قبلها بساعة</option><option value="start">عند البدء</option><option value="none">إلغاء الكل</option></select>
         </label>
       </div>
-      <p class="note" id="alarmNote">التنبيهات داخل الصفحة تعمل فقط والصفحة مفتوحة. للتنبيه وهي مغلقة: صدّر المواعيد بصيغة ICS وافتحها في تقويم جوالك. اختر نوع التنبيه لكل موعد من نافذة تفاصيله.</p>
     </div>
     <div>
       <h3>📤 التصدير والطباعة</h3>
@@ -571,7 +570,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
         <button class="btn" id="btnCsv" type="button">📊 Excel</button>
         <button class="btn" id="btnIcs" type="button">📅 تقويم الجوال (ICS)</button>
       </div>
-      <p class="note">الفئة المختارة تحدد ما يُطبع وما يُصدَّر إلى Excel. ملف ICS يضم كل المواعيد الظاهرة حسب مربعات الفئات.</p>
       <div class="row" id="overRow" hidden><button class="btn sm" id="btnResetAll" type="button">↩️ استرجاع كل التواريخ الأصلية</button><span class="note" id="overCount" style="margin:0"></span></div>
     </div>
   </section>
@@ -1688,7 +1686,6 @@ fillSelect($('#citySel'), CITIES, S.city);
 fillSelect($('#expCat'), [['all', 'الكل']].concat(CAT_KEYS.map(k => [k, CATS[k].short])), 'all');
 renderFilters(); applyTheme(); alarmStatus(); render(); renderSync();
 if (SHARED) {
-  $('#alarmNote').textContent = 'التنبيهات توصلك حتى والموقع مقفول بعد ما تضغط «تفعيل التنبيهات». في الآيفون: أضف الموقع للشاشة الرئيسية أولاً وافتحه من الأيقونة. التعديلات على المواعيد تظهر لكل من يفتح الرابط.';
   pullShared(); initSW();
   setInterval(() => { if (!document.hidden) pullShared(); }, 60000);
 }
