@@ -13,6 +13,7 @@
 | `vercel.json` | إعدادات الهيدر لـ Vercel |
 | `supabase/migrations/*.sql` | الجداول والصلاحيات والمهمة المجدولة |
 | `supabase/functions/sttf-push/index.ts` | دالة الاشتراك وإرسال الإشعارات |
+| `supabase/functions/sttf-ai/index.ts` | قراءة جدول المواعيد من صورة (مفتاح الذكاء الاصطناعي محفوظ كسر `ANTHROPIC_API_KEY` في Supabase فقط) |
 
 ## النشر على Vercel
 1. ادخل vercel.com، واضغط **Add New → Project**، واختر هذا المستودع.

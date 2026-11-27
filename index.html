@@ -560,7 +560,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
       <div class="row">
         <button class="btn" id="btnAlarm" type="button">تفعيل التنبيهات</button>
         <span class="status" id="alarmStatus">غير مفعّلة</span>
-        <button class="btn sm" id="btnTestPush" type="button" hidden>📲 تنبيه تجريبي</button>
       </div>
       <div class="row" style="margin-top:8px">
         <label class="cityf">⚡ تنبيه سريع لكل البطولات:
@@ -574,7 +573,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
         <select id="expCat" aria-label="الفئة"></select>
         <button class="btn" id="btnPrint" type="button">🖨️ طباعة</button>
         <button class="btn" id="btnCsv" type="button">📊 Excel</button>
-        <button class="btn" id="btnIcs" type="button">📅 تقويم الجوال (ICS)</button>
+        <button class="btn" id="btnIcs" type="button">📅 أضف لتقويم الجوال</button>
       </div>
       <div class="row" id="overRow" hidden><button class="btn sm" id="btnResetAll" type="button">↩️ استرجاع كل التواريخ الأصلية</button><span class="note" id="overCount" style="margin:0"></span></div>
     </div>
@@ -649,11 +648,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
         </label>
       </div>
       <div class="ai-box">
-        <b>🤖 القراءة بالذكاء الاصطناعي</b>
-        <span class="note" style="margin:0">تحتاج اتصالاً بالإنترنت ومفتاح Claude API. باقي التقويم يعمل بدون إنترنت، وتقدر تكتب الصفوف يدوياً بالأسفل.</span>
-        <label>مفتاح API<input type="password" id="aiKey" autocomplete="off" placeholder="sk-ant-..." dir="ltr"></label>
-        <label>النموذج<input type="text" id="aiModel" dir="ltr" value="claude-sonnet-5-5"></label>
-        <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="aiRemember"> حفظ المفتاح على هذا الجهاز</label>
+        <b>✨ قراءة المواعيد من الصورة</b>
+        <span class="note" style="margin:0">ارفع صورة الجدول، والموقع يقرأ المواعيد منها، وتقدر تراجعها وتعدّلها قبل الإضافة.</span>
         <label>الفئة الافتراضية للمواعيد المستخرجة<select id="impCat"></select></label>
         <button class="btn primary" type="button" id="btnRead">✨ قراءة الجدول من الصورة</button>
         <div class="msg" id="impMsg"></div>
@@ -1102,7 +1098,7 @@ function openDetails(id) {
   const f = $('#detFoot'); f.innerHTML = '';
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; f.append(b); return b; };
   btn('💬 واتساب', 'wa', () => shareWA(e));
-  btn('📅 تصدير ICS', '', () => downloadICS([e], 'موعد-' + e.start + '.ics'));
+  btn('📅 أضف للتقويم', '', () => downloadICS([e], 'موعد-' + e.start + '.ics'));
   if (!e.builtin) {
     btn('✏️ تعديل', 'primary', () => { closeDlg($('#dlgDetails')); openEdit(e.id); });
   }
@@ -1303,7 +1299,6 @@ function beep() {
 }
 function alarmStatus() {
   const el = $('#alarmStatus'); el.className = 'status';
-  $('#btnTestPush').hidden = !PUSH.sub;
   if (PUSH.sub && Notification.permission === 'granted') { el.textContent = 'مفعّلة — حتى والموقع مقفول'; el.classList.add('ok'); return; }
   if (!('Notification' in window)) { el.textContent = 'داخل الصفحة فقط'; el.classList.add('ok'); return; }
   const p = Notification.permission;
@@ -1413,11 +1408,12 @@ $('#btnPrint').addEventListener('click', () => {
 
 /* ---------- إدراج صورة (ذكاء اصطناعي) ---------- */
 let IMG = null, ROWS = [];
-const AI = Object.assign({ key: '', model: 'claude-sonnet-5-5', remember: false }, LS.get('sttf.ai', {}));
+const AI_URL = 'https://fywmuwmbwtadfehixygf.supabase.co/functions/v1/sttf-ai';
+const AI_KEY = 'sb_publishable_RvOoGLqFrcDnDUymDTBDNg_HYy11Q1c';
+LS.del('sttf.ai');
 function impMsg(t, cls) { const m = $('#impMsg'); m.className = 'msg show ' + cls; m.innerHTML = t; }
 function openImport() {
   fillSelect($('#impCat'), catPairs(), $('#impCat').value || 'sport');
-  $('#aiKey').value = AI.key || ''; $('#aiModel').value = AI.model || 'claude-sonnet-5-5'; $('#aiRemember').checked = !!AI.remember;
   renderRows(); openDlg($('#dlgImport'));
 }
 $('#btnImport').addEventListener('click', openImport);
@@ -1446,33 +1442,15 @@ const dz = $('#dropZone');
 ['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
 dz.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadImage(f); });
 
-const PROMPT = 'This image contains a schedule/table of events (likely in Arabic, possibly a Saudi Table Tennis Federation season schedule). Extract EVERY event row.\n' +
-  'Return ONLY a JSON object, no prose, no markdown fences, in this exact shape:\n' +
-  '{"events":[{"title":"","start":"YYYY-MM-DD","end":"YYYY-MM-DD","calendar":"gregorian","place":"","type":"","notes":""}]}\n' +
-  'Rules:\n- Keep titles and places exactly as written (Arabic). Do not translate.\n- Dates in the table are usually DD/MM/YYYY. A range like "05-09/10/2026" means start 2026-10-05, end 2026-10-09. "7-9/01/2027" means 2027-01-07 to 2027-01-09.\n' +
-  '- If dates are Hijri, set "calendar":"hijri" and write the Hijri date as YYYY-MM-DD (e.g. 1448-05-12). Do not convert.\n- If a single date, start = end.\n- If the place is "TBD" or not announced, write "TBD".\n' +
-  '- "type" must be one of: "أولاد" (boys league), "بنات" (girls/women league), "فردي" (singles championship), "ثانيا" (second/first division league), "صعود" (promotion championship), "كأس" (federation cup), or "" if unclear.\n' +
-  '- Put any other info (number of days, remarks) in "notes".';
-
 $('#btnRead').addEventListener('click', async () => {
   if (!IMG) { impMsg('اختر صورة أولاً.', 'err'); return; }
-  if (!navigator.onLine) { impMsg('لا يوجد اتصال بالإنترنت. القراءة بالذكاء الاصطناعي تحتاج إنترنت — يمكنك إدخال الصفوف يدوياً بالأسفل.', 'err'); return; }
-  const key = $('#aiKey').value.trim(), model = $('#aiModel').value.trim() || 'claude-sonnet-5-5';
-  if (!key) { impMsg('أدخل مفتاح Claude API (يُنشأ من console.anthropic.com).', 'err'); return; }
-  AI.key = $('#aiRemember').checked ? key : ''; AI.model = model; AI.remember = $('#aiRemember').checked; LS.set('sttf.ai', AI);
+  if (!navigator.onLine) { impMsg('قراءة الصورة تحتاج اتصال بالإنترنت — تقدر تكتب المواعيد يدوياً بالأسفل.', 'err'); return; }
   const btn = $('#btnRead'); btn.disabled = true; impMsg('<span class="spin"></span> جاري قراءة الجدول… قد يستغرق ذلك دقيقة.', 'info');
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: IMG.media, data: IMG.b64 } }, { type: 'text', text: PROMPT }] }] })
-    });
+    const res = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: AI_KEY }, body: JSON.stringify({ image: IMG.b64, media: IMG.media }) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
-    const text = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
-    const a = text.indexOf('{'), b = text.lastIndexOf('}');
-    if (a < 0 || b < a) throw new Error('لم يُرجع النموذج بيانات قابلة للقراءة.');
-    const list = (JSON.parse(text.slice(a, b + 1)).events || []);
+    if (!res.ok) throw new Error(data.error || 'تعذّرت القراءة');
+    const list = Array.isArray(data.events) ? data.events : [];
     const cat = $('#impCat').value; let n = 0;
     list.forEach(ev => {
       let s = String(ev.start || '').trim(), en = String(ev.end || ev.start || '').trim();
@@ -1483,7 +1461,7 @@ $('#btnRead').addEventListener('click', async () => {
     renderRows();
     impMsg(n ? '✅ تم استخراج ' + n + ' موعد. راجعها ثم اضغط «إضافة المحدد إلى التقويم».' : 'لم يُعثر على مواعيد في الصورة.', n ? 'ok' : 'err');
   } catch (err) {
-    impMsg('تعذّرت القراءة: ' + esc(err.message || err) + '<br>تأكد من المفتاح والاتصال، أو أدخل الصفوف يدوياً.', 'err');
+    impMsg(esc(err.message || 'تعذّرت القراءة') + ' — حاول مرة ثانية، أو اكتب المواعيد يدوياً بالأسفل.', 'err');
   } finally { btn.disabled = false; }
 });
 function rowValid(r) { return r.title && isIso(r.start); }
@@ -1539,9 +1517,9 @@ const toRow = e => ({ id: e.id, title: e.title, start_date: e.start, end_date: e
 const SYNC = { state: SHARED ? 'loading' : 'local', busy: 0, sig: '' };
 function renderSync() {
   const el = $('#syncPill'); if (!el) return;
-  el.hidden = !SHARED; if (!SHARED) return;
-  el.className = 'sync ' + SYNC.state;
-  el.textContent = SYNC.state === 'online' ? '🟢 متزامن — تعديلاتك تظهر للجميع' : SYNC.state === 'loading' ? '⏳ جاري التحميل…' : '⚪ غير متصل — تعرض آخر نسخة محفوظة';
+  el.hidden = !SHARED || SYNC.state !== 'offline'; if (el.hidden) return;
+  el.className = 'sync offline';
+  el.textContent = '⚪ بدون اتصال — تعرض آخر نسخة محفوظة';
 }
 async function pullShared() {
   if (!SHARED || SYNC.busy || (DR && DR.started)) return;
@@ -1565,7 +1543,7 @@ async function remote(kind, payload) {
     SYNC.state = 'online';
   } catch (e) {
     SYNC.state = 'offline';
-    toast('تعذّر حفظ التعديل على السيرفر — تأكد من الاتصال وحاول مرة ثانية', null, 8000);
+    toast('تعذّر الحفظ — تأكد من الاتصال وحاول مرة ثانية', null, 8000);
   } finally { SYNC.busy--; renderSync(); SYNC.sig = ''; setTimeout(pullShared, 400); }
 }
 function persist(evs) { if (SHARED) { LS.set('sttf.shared', USER); remote('upsert', evs); } else saveUser(); }
@@ -1588,7 +1566,7 @@ async function enablePush() {
   const reg = PUSH.reg || await navigator.serviceWorker.ready;
   let key = CFG.vapidPublicKey;
   if (!key) { const r = await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'vapid' }) }); key = (await r.json()).publicKey; }
-  if (!key) throw new Error('no vapid key');
+  if (!key) throw new Error('unavailable');
   PUSH.sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }));
   return syncAlarms(true);
 }
@@ -1600,13 +1578,8 @@ async function syncAlarms(loud) {
     const r = await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'subscribe', subscription: PUSH.sub.toJSON(), alarms: ALARMS }) });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return true;
-  } catch (e) { if (loud) toast('تعذّر تسجيل التنبيهات في السيرفر — حاول مرة ثانية', null, 8000); return false; }
+  } catch (e) { if (loud) toast('تعذّر تفعيل التنبيهات — حاول مرة ثانية', null, 8000); return false; }
 }
-$('#btnTestPush').addEventListener('click', async () => {
-  if (!PUSH.sub) return;
-  try { const r = await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'test', subscription: PUSH.sub.toJSON() }) }); if (!r.ok) throw 0; toast('تم إرسال تنبيه تجريبي — جرّب تقفل الموقع وتشوفه يوصل 📲'); }
-  catch (e) { toast('تعذّر إرسال التنبيه التجريبي'); }
-});
 $('#quickAlarm').addEventListener('change', e => {
   const v = e.target.value; if (!v) return;
   const evs = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' });
