@@ -4,8 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
   auth: { persistSession: false },
 });
-const KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
-const MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
+const KEY = (Deno.env.get("ANTHROPIC_API_KEY") ?? "").replace(/\s+/g, "");
+const MODEL = (Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5").trim();
 const HOURLY_LIMIT = 40;
 
 const cors = {
@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
         ] }],
       }),
     });
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok) return json({ error: "تعذّرت القراءة", detail: out?.error?.type ?? r.status }, 502);
+    const out = await r.json().catch(() => ({} as any));
+    if (!r.ok) return json({ error: "تعذّرت القراءة", status: r.status, detail: (typeof out?.error?.message === "string" ? out.error.message : "") }, 502);
     const text = (out.content ?? []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("");
     const a = text.indexOf("{"), b = text.lastIndexOf("}");
     if (a < 0 || b < a) return json({ events: [] });
