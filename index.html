@@ -468,6 +468,13 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .day{min-height:86px;padding:3px 3px 5px}
   .ev{font-size:10.5px;padding:2px 5px;margin-top:3px}
 }
+/* ===== مربعات الأيام: تمييز الأيام اللي فيها مواعيد (التصميم المختار) ===== */
+[data-theme="b"] .days{padding:5px}
+[data-theme="b"] .day{margin:3px;border-color:var(--line)}
+[data-theme="b"] .day.out{border-color:transparent}
+[data-theme="b"] .day.we{background:color-mix(in srgb,var(--holiday) 9%,var(--card))}
+[data-theme="b"] .day:has(.ev){background:color-mix(in srgb,var(--green) 7%,var(--card))}
+[data-theme="b"] .day.today{border:2px solid var(--green);box-shadow:0 0 0 2px var(--green) inset}
 @media print{
   @page{size:A4;margin:12mm}
   body{background:#fff!important;color:#000!important;display:block}
