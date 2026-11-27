@@ -122,11 +122,6 @@ main>*,.toolbar>*{min-width:0;max-width:100%}
 .sync.online{color:#1B5E20;background:#E6F6EC;border-color:#B2F2BB}
 @media (prefers-color-scheme:dark){.sync.online{color:#8BE3B0;background:#123024;border-color:#1E5A3A}}
 body.viewonly .edit-only{display:none!important}
-/* شارة وضع العرض/الإدارة */
-.mode-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:4px}
-.mode-badge.view{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
-.mode-badge.admin{background:#E6F6EC;color:#1B5E20;border:1px solid #B2F2BB}
-@media (prefers-color-scheme:dark){.mode-badge.admin{background:#123024;color:#8BE3B0;border-color:#1E5A3A}}
 /* العرض الشهري */
 .view{overflow:hidden}
 .dowrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--soft);border-bottom:1px solid var(--line)}
@@ -1713,15 +1708,12 @@ fillSelect($('#citySel'), CITIES, S.city);
 fillSelect($('#expCat'), [['all', 'الكل']].concat(CAT_KEYS.map(k => [k, CATS[k].short])), 'all');
 if (!CAN_EDIT) document.body.classList.add('viewonly');
 renderFilters(); applyTheme(); alarmStatus(); render(); renderSync();
-if (SHARED) {
-  const sub = $('#periodSub'), badge = document.createElement('div');
-  if (ADMIN) {
-    badge.className = 'mode-badge admin'; badge.innerHTML = '🔓 وضع الإدارة <button class="btn sm" id="adminOut" type="button" style="margin-inline-start:4px">خروج</button>';
-  } else {
-    badge.className = 'mode-badge view'; badge.textContent = '👁️ وضع العرض فقط';
-  }
-  $('#syncPill').insertAdjacentElement('afterend', badge);
-  if (ADMIN) $('#adminOut').addEventListener('click', () => { LS.del('sttf.adminkey'); location.reload(); });
+if (SHARED && ADMIN) {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'text-align:center;margin:2px 0 6px';
+  bar.innerHTML = '<button class="btn sm" id="adminOut" type="button" style="opacity:.75">🔓 خروج من وضع الإدارة</button>';
+  const m = document.querySelector('main'); if (m) m.appendChild(bar);
+  const ao = document.getElementById('adminOut'); if (ao) ao.addEventListener('click', () => { LS.del('sttf.adminkey'); location.reload(); });
 }
 if (SHARED) {
   pullShared(); initSW();
