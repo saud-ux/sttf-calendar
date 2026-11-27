@@ -121,6 +121,12 @@ main>*,.toolbar>*{min-width:0;max-width:100%}
 .sync{display:inline-block;margin-top:4px;font-size:12px;padding:2px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--muted)}
 .sync.online{color:#1B5E20;background:#E6F6EC;border-color:#B2F2BB}
 @media (prefers-color-scheme:dark){.sync.online{color:#8BE3B0;background:#123024;border-color:#1E5A3A}}
+body.viewonly .edit-only{display:none!important}
+/* شارة وضع العرض/الإدارة */
+.mode-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;margin-top:4px}
+.mode-badge.view{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.mode-badge.admin{background:#E6F6EC;color:#1B5E20;border:1px solid #B2F2BB}
+@media (prefers-color-scheme:dark){.mode-badge.admin{background:#123024;color:#8BE3B0;border-color:#1E5A3A}}
 /* العرض الشهري */
 .view{overflow:hidden}
 .dowrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--soft);border-bottom:1px solid var(--line)}
@@ -425,8 +431,9 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   #navGroup .btn.nav,#btnFilters{width:46px;padding:0;flex:0 0 46px}
   #btnToday{flex:1}
   [data-theme="b"] #navGroup .btn{border-radius:999px}
+  .toolbar{position:relative;z-index:20}
   .fpanel{display:none;flex-direction:column;align-items:stretch}
-  .toolbar.open .fpanel{display:flex;animation:fadeUp .25s ease-out}
+  .toolbar.open .fpanel{display:flex;position:absolute;left:8px;right:8px;top:calc(100% - 2px);z-index:40;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px;box-shadow:0 16px 36px rgba(0,0,0,.32);animation:fadeUp .22s ease-out}
   .fpanel .cityf{display:flex;width:100%;min-width:0}
   .fpanel .cityf select{flex:1;min-width:0;width:100%}
   .fpanel .filters{flex:none;width:100%}
@@ -528,8 +535,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
       <p><span class="lg">مفكرة المواعيد — </span>موسم 2026 / 2027</p>
     </div>
     <div class="hdr-act">
-      <button class="btn ghost" id="btnImport" type="button">📷 <span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></button>
-      <button class="btn primary" id="btnAdd" type="button">＋ <span class="lg">إضافة </span>موعد</button>
+      <button class="btn ghost edit-only" id="btnImport" type="button">📷 <span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></button>
+      <button class="btn primary edit-only" id="btnAdd" type="button">＋ <span class="lg">إضافة </span>موعد</button>
     </div>
   </div>
 </header>
@@ -612,7 +619,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 <dialog id="dlgDay">
   <div class="dh"><h3 id="dayTitle"></h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
   <div class="db"><div class="daylist" id="dayList"></div></div>
-  <div class="df"><button class="btn primary" type="button" id="dayAdd">＋ إضافة موعد في هذا اليوم</button></div>
+  <div class="df"><button class="btn primary edit-only" type="button" id="dayAdd">＋ إضافة موعد في هذا اليوم</button></div>
 </dialog>
 
 <!-- نافذة الإضافة/التعديل -->
@@ -764,7 +771,8 @@ const ALARM_MS = { start: 0, '1h': 3600e3, '1d': 864e5, '1w': 7 * 864e5 };
 /* وضع التشغيل: «مشترك» عند وجود إعدادات السيرفر، وإلا «محلي» على الجهاز فقط */
 const CFG = (window.STTF_CONFIG && window.STTF_CONFIG.supabaseUrl && window.STTF_CONFIG.supabaseKey) ? window.STTF_CONFIG : null;
 const SHARED = !!CFG;
-const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', fn: b + '/functions/v1/sttf-push', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
+let ADMIN = false, CAN_EDIT = true;
+const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', fn: b + '/functions/v1/sttf-push', admin: b + '/functions/v1/sttf-admin', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
 
 /* ---------- أدوات عامة ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -775,6 +783,18 @@ const LS = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
+(function () {
+  try {
+    const u = new URL(location.href), k = u.searchParams.get('admin');
+    if (k !== null) {
+      if (k) LS.set('sttf.adminkey', k); else LS.del('sttf.adminkey');
+      u.searchParams.delete('admin');
+      history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
+    }
+  } catch (e) {}
+  ADMIN = SHARED && !!LS.get('sttf.adminkey', '');
+  CAN_EDIT = !SHARED || ADMIN;
+})();
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 let ANIM = '';
 const isHex = c => /^#[0-9a-f]{6}$/i.test(c || '');
@@ -981,7 +1001,7 @@ function renderMonth() {
     if (evs.length > 3) bars += '<button type="button" class="more" data-day="' + k + '">+' + (evs.length - 3) + ' أخرى</button>';
     h += '<div class="day' + (out ? ' out' : '') + (we ? ' we' : '') + (k === tk ? ' today' : '') + '" data-date="' + k + '" title="' + esc(fG.format(d) + ' — ' + fH.format(d)) + '"><div class="dnum"><span class="m">' + main + '</span><span class="o">' + (lbl ? esc(lbl) + ' ' : '') + sub + '</span></div><div class="bars">' + bars + '</div></div>';
   }
-  h += '</div><p class="hint">اضغط على أي يوم لإضافة موعد · اسحب الموعد وأفلته على يوم آخر لنقله · في الجوال: اضغط مطوّلاً على الموعد ثم اسحبه، ومرّر الشاشة يميناً أو يساراً لتغيير الشهر</p>';
+  h += '</div><p class="hint">' + (CAN_EDIT ? 'اضغط على أي يوم لإضافة موعد · اسحب الموعد وأفلته على يوم آخر لنقله · في الجوال: اضغط مطوّلاً على الموعد ثم اسحبه، ومرّر الشاشة يميناً أو يساراً لتغيير الشهر' : 'اضغط على أي موعد لعرض تفاصيله · مرّر الشاشة يميناً أو يساراً لتغيير الشهر') + '</p>';
   VIEW.innerHTML = '<div class="vwrap">' + h + '</div>'; VIEW.dataset.mode = 'month';
 }
 
@@ -1115,12 +1135,12 @@ function openDetails(id) {
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; f.append(b); return b; };
   btn('💬 واتساب', 'wa', () => shareWA(e));
   btn('📅 أضف للتقويم', '', () => downloadICS([e], 'موعد-' + e.start + '.ics'));
-  if (!e.builtin) {
+  if (!e.builtin && CAN_EDIT) {
     btn('✏️ تعديل', 'primary', () => { closeDlg($('#dlgDetails')); openEdit(e.id); });
   }
   if (e.moved) btn('↩️ استرجاع التاريخ الأصلي', '', () => { delete OVER[e.id]; LS.set('sttf.over', OVER); closeDlg($('#dlgDetails')); render(); toast('تم استرجاع التاريخ الأصلي'); });
   const sp = document.createElement('span'); sp.className = 'sp'; f.append(sp);
-  if (!e.builtin) btn('🗑️ حذف', 'danger', () => deleteEvent(e.id));
+  if (!e.builtin && CAN_EDIT) btn('🗑️ حذف', 'danger', () => deleteEvent(e.id));
   btn('إغلاق', '', () => closeDlg($('#dlgDetails')));
   openDlg($('#dlgDetails'));
 }
@@ -1211,6 +1231,7 @@ async function deleteEvent(id) {
 /* ---------- السحب والإفلات ---------- */
 let DR = null, ghost = null, lastDrop = null, suppress = 0, lastDragEnd = 0;
 function beginDrag(d, x, y) {
+  if (!CAN_EDIT) return;
   d.started = true; const e = findEvent(d.id); if (!e) { DR = null; return; }
   ghost = document.createElement('div'); ghost.className = 'drag-ghost'; ghost.textContent = e.title;
   ghost.style.setProperty('--c', e.bg); ghost.style.setProperty('--f', e.fg);
@@ -1279,7 +1300,7 @@ VIEW.addEventListener('click', e => {
   if (e.target.closest('.ev')) return;
   const ym = e.target.closest('.ymonth'); if (ym) { S.anchor = parse(ym.dataset.anchor); S.view = 'month'; ANIM = 'anim-fade'; render(); return; }
   const lc = e.target.closest('.lcard'); if (lc) { openDetails(lc.dataset.id); return; }
-  const day = e.target.closest('.day'); if (day) openEdit(null, day.dataset.date);
+  const day = e.target.closest('.day'); if (day && CAN_EDIT) openEdit(null, day.dataset.date);
 });
 VIEW.addEventListener('keydown', e => {
   if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -1552,14 +1573,17 @@ async function pullShared() {
 async function remote(kind, payload) {
   SYNC.busy++;
   try {
-    const r = kind === 'upsert'
-      ? await fetch(API.rest, { method: 'POST', headers: Object.assign({ Prefer: 'resolution=merge-duplicates,return=minimal' }, API.h), body: JSON.stringify((Array.isArray(payload) ? payload : [payload]).map(toRow)) })
-      : await fetch(API.rest + '?id=eq.' + encodeURIComponent(payload), { method: 'DELETE', headers: API.h });
+    const key = LS.get('sttf.adminkey', '');
+    const body = kind === 'upsert'
+      ? { action: 'save', events: (Array.isArray(payload) ? payload : [payload]).map(toRow) }
+      : { action: 'delete', id: payload };
+    const r = await fetch(API.admin, { method: 'POST', headers: Object.assign({ 'x-admin-key': key }, API.h), body: JSON.stringify(body) });
+    if (r.status === 403) { toast('انتهت صلاحية وضع الإدارة — افتح رابط الإدارة من جديد', null, 9000); throw new Error('forbidden'); }
     if (!r.ok) throw new Error('HTTP ' + r.status);
     SYNC.state = 'online';
   } catch (e) {
     SYNC.state = 'offline';
-    toast('تعذّر الحفظ — تأكد من الاتصال وحاول مرة ثانية', null, 8000);
+    if (String(e.message) !== 'forbidden') toast('تعذّر الحفظ — تأكد من الاتصال وحاول مرة ثانية', null, 8000);
   } finally { SYNC.busy--; renderSync(); SYNC.sig = ''; setTimeout(pullShared, 400); }
 }
 function persist(evs) { if (SHARED) { LS.set('sttf.shared', USER); remote('upsert', evs); } else saveUser(); }
@@ -1687,7 +1711,18 @@ VIEW.addEventListener('touchend', e => {
 /* ---------- التشغيل ---------- */
 fillSelect($('#citySel'), CITIES, S.city);
 fillSelect($('#expCat'), [['all', 'الكل']].concat(CAT_KEYS.map(k => [k, CATS[k].short])), 'all');
+if (!CAN_EDIT) document.body.classList.add('viewonly');
 renderFilters(); applyTheme(); alarmStatus(); render(); renderSync();
+if (SHARED) {
+  const sub = $('#periodSub'), badge = document.createElement('div');
+  if (ADMIN) {
+    badge.className = 'mode-badge admin'; badge.innerHTML = '🔓 وضع الإدارة <button class="btn sm" id="adminOut" type="button" style="margin-inline-start:4px">خروج</button>';
+  } else {
+    badge.className = 'mode-badge view'; badge.textContent = '👁️ وضع العرض فقط';
+  }
+  $('#syncPill').insertAdjacentElement('afterend', badge);
+  if (ADMIN) $('#adminOut').addEventListener('click', () => { LS.del('sttf.adminkey'); location.reload(); });
+}
 if (SHARED) {
   pullShared(); initSW();
   setInterval(() => { if (!document.hidden) pullShared(); }, 60000);
