@@ -787,6 +787,7 @@ const LS = {
       history.replaceState(null, '', u.pathname + (u.search || '') + (u.hash || ''));
     }
   } catch (e) {}
+  if (CFG && CFG.adminKey) LS.set('sttf.adminkey', CFG.adminKey);
   ADMIN = SHARED && !!LS.get('sttf.adminkey', '');
   CAN_EDIT = !SHARED || ADMIN;
 })();
