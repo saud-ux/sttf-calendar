@@ -25,7 +25,7 @@ Rules:
 - If dates are Hijri, set "calendar":"hijri" and write the Hijri date as YYYY-MM-DD (e.g. 1448-05-12). Do not convert.
 - If a single date, start = end.
 - If the place is "TBD" or not announced, write "TBD".
-- "type" must be one of: "أولاد" (boys league), "بنات" (girls/women league), "فردي" (singles championship), "ثانيا" (second/first division league), "صعود" (promotion championship), "كأس" (federation cup), or "" if unclear.
+- "type" must be one of: "أولاد" (boys league), "بنات" (girls/women league), "فردي" (singles championship), "ثانيا" (second/first division league), "صعود" (promotion championship), "كأس" (federation cup); for Paralympic events use only "فرق" (teams), "فردي" (singles) or "زوجي" (doubles); or "" if unclear.
 - Put any other info (number of days, remarks) in "notes".
 - If the image is not a schedule, return {"events":[]}.`;
 

@@ -13,7 +13,9 @@ const cors = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const TYPES = new Set(["أولاد", "بنات", "فردي", "ثانيا", "صعود", "كأس"]);
+const TYPES = new Set(["أولاد", "بنات", "فردي", "ثانيا", "صعود", "كأس", "فرق", "زوجي"]);
+// البارالمبية: فرق، فردي، زوجي فقط
+const PARA_TYPES = new Set(["فرق", "فردي", "زوجي"]);
 const CATS = new Set(["sport", "para", "asia", "study", "holiday", "mine"]);
 const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.slice(0, n) : null);
@@ -32,7 +34,7 @@ function clean(e: any) {
     place: clip(e.place, 200),
     notes: clip(e.notes, 2000),
     cat: CATS.has(e.cat) ? e.cat : "mine",
-    type: TYPES.has(e.type) ? e.type : null,
+    type: (e.cat === "para" ? PARA_TYPES : TYPES).has(e.type) ? e.type : null,
     color: (typeof e.color === "string" && /^#[0-9A-Fa-f]{6}$/.test(e.color)) ? e.color : null,
     approx: !!e.approx,
     days: (Number.isInteger(e.days) && e.days >= 0 && e.days <= 400) ? e.days : null,

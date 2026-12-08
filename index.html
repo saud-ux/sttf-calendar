@@ -749,6 +749,14 @@ const TYPES = {
   'صعود':  { bg: '#FFD400', fg: '#1D1D1D', label: 'بطولات الصعود' },
   'كأس':   { bg: '#1B8A4B', fg: '#FFFFFF', label: 'كأس الاتحاد' }
 };
+/* أنواع البارالمبية فقط: فرق، فردي، زوجي — لكل نوع لونه */
+const PARA_TYPES = {
+  'فرق':  { bg: '#0B7285', fg: '#FFFFFF', label: 'الفرق' },
+  'فردي': { bg: '#66D9E8', fg: '#0B2530', label: 'الفردي' },
+  'زوجي': { bg: '#F783AC', fg: '#1D1D1D', label: 'الزوجي' }
+};
+const typesFor = cat => cat === 'para' ? PARA_TYPES : TYPES;
+const typeOf = e => (e && e.type) ? (typesFor(e.cat)[e.type] || null) : null;
 const CATS = {
   sport:   { label: 'المواعيد الرياضية', short: 'رياضية', color: '#1B8A4B' },
   para:    { label: 'البارالمبية', short: 'بارالمبية', color: '#0B7285' },
@@ -871,7 +879,7 @@ function decorate(raw) {
   if (!CATS[e.cat]) e.cat = 'mine';
   if (e.builtin && OVER[e.id]) { e.origStart = e.start; e.origEnd = e.end; e.start = OVER[e.id].start; e.end = OVER[e.id].end; e.moved = true; }
   if (e.end < e.start) e.end = e.start;
-  const t = TYPES[e.type];
+  const t = typeOf(e);
   if (isHex(e.color)) { e.bg = e.color; e.fg = contrast(e.color); }
   else if (t) { e.bg = t.bg; e.fg = t.fg; }
   else { e.bg = CATS[e.cat].color; e.fg = contrast(e.bg); }
@@ -893,7 +901,7 @@ function getAllEvents(opts) {
     .filter(e => cats.includes(e.cat))
     .filter(e => opts.past === false ? e.end >= tk : true)
     .filter(e => !city || city === 'all' || !e.place || cityOf(e.place) === city)
-    .filter(e => !q || [e.title, e.place, e.notes, CATS[e.cat].label, (TYPES[e.type] || {}).label].join(' ').toLowerCase().includes(q))
+    .filter(e => !q || [e.title, e.place, e.notes, CATS[e.cat].label, (typeOf(e) || {}).label].join(' ').toLowerCase().includes(q))
     .sort((a, b) => a.start < b.start ? -1 : a.start > b.start ? 1 : (b.span - a.span) || a.title.localeCompare(b.title, 'ar'));
 }
 const findEvent = id => getAllEvents({ cats: CAT_KEYS }).find(e => e.id === id);
@@ -1044,7 +1052,7 @@ function fillList() {
     const mk = S.cal === 'g' ? fGmonth.format(d) + ' ' + d.getFullYear() : fHmonth.format(d) + ' ' + hp.y + ' هـ';
     if (mk !== lastM) { h += '<div class="lmonth">' + esc(mk) + '</div>'; lastM = mk; }
     const past = e.end < tk, now = e.start <= tk && e.end >= tk;
-    const t = TYPES[e.type];
+    const t = typeOf(e);
     const dayNum = S.cal === 'g' ? d.getDate() : hp.d, mon = S.cal === 'g' ? fGmonth.format(d) : fHmonth.format(d);
     const al = ALARMS[e.id] && ALARMS[e.id] !== 'none' ? ' · 🔔 ' + ALARM_OPTS.find(o => o[0] === ALARMS[e.id])[1] : '';
     h += '<article class="lcard' + (past ? ' past' : '') + '" data-id="' + esc(e.id) + '" style="--i:' + Math.min(idx, 15) + ';--c:' + e.bg + '" tabindex="0" role="button">' +
@@ -1059,7 +1067,9 @@ function fillList() {
 }
 
 function renderLegend() {
-  $('#legend').innerHTML = PREFS.cats.sport ? Object.values(TYPES).map(t => '<span style="--c:' + t.bg + ';--f:' + t.fg + '">' + esc(t.label) + '</span>').join('') : '';
+  const sw = (t, pre) => '<span style="--c:' + t.bg + ';--f:' + t.fg + '">' + esc(pre + t.label) + '</span>';
+  $('#legend').innerHTML = (PREFS.cats.sport ? Object.values(TYPES).map(t => sw(t, '')).join('') : '') +
+    (PREFS.cats.para ? Object.values(PARA_TYPES).map(t => sw(t, 'بارالمبية: ')).join('') : '');
 }
 function renderFilters() {
   $('#filters').innerHTML = CAT_KEYS.map(k => '<label class="fchip" style="--c:' + CATS[k].color + '"><input type="checkbox" data-cat="' + k + '"' + (PREFS.cats[k] ? ' checked' : '') + '><span class="sw"></span>' + esc(CATS[k].label) + ' <small data-cnt="' + k + '"></small></label>').join('');
@@ -1113,7 +1123,7 @@ function toast(msg, action, ms, cls) {
 /* التفاصيل */
 function openDetails(id) {
   const e = findEvent(id); if (!e) return;
-  const t = TYPES[e.type], alarm = ALARMS[e.id] || 'none';
+  const t = typeOf(e), alarm = ALARMS[e.id] || 'none';
   const rows = [
     ['التصنيف', esc(CATS[e.cat].label) + (t ? ' — ' + esc(t.label) : '') + (e.approx ? ' <span class="chip warn">تقريبي</span>' : '')],
     ['ميلادي', esc(e.start === e.end ? fGw.format(parse(e.start)) : rangeTxt(e, gTxt))],
@@ -1165,8 +1175,8 @@ $('#dayAdd').addEventListener('click', () => { closeDlg($('#dlgDay')); openEdit(
 let colorTouched = false;
 function fillSelect(sel, pairs, val) { sel.innerHTML = pairs.map(p => '<option value="' + esc(p[0]) + '"' + (p[0] === val ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join(''); }
 const catPairs = () => CAT_KEYS.map(k => [k, CATS[k].label]);
-const typePairs = () => [['', 'بدون']].concat(Object.keys(TYPES).map(k => [k, TYPES[k].label]));
-function defaultColor() { const t = TYPES[$('#fType').value]; return t ? t.bg : CATS[$('#fCat').value].color; }
+const typePairs = cat => { const T = typesFor(cat); return [['', 'بدون']].concat(Object.keys(T).map(k => [k, T[k].label])); };
+function defaultColor() { const t = typesFor($('#fCat').value)[$('#fType').value]; return t ? t.bg : CATS[$('#fCat').value].color; }
 function updHijriHint() {
   const s = $('#fStart').value, e = $('#fEnd').value || s;
   $('#fHijri').textContent = isIso(s) ? '🌙 ' + (e && e !== s && isIso(e) ? 'من ' + hTxt(s) + ' إلى ' + hTxt(e) : hTxt(s)) : '';
@@ -1177,7 +1187,7 @@ function openEdit(id, date) {
   $('#fId').value = u ? u.id : '';
   $('#fTitle').value = u ? u.title : '';
   fillSelect($('#fCat'), catPairs(), u ? u.cat : 'mine');
-  fillSelect($('#fType'), typePairs(), u ? (u.type || '') : '');
+  fillSelect($('#fType'), typePairs(u ? u.cat : 'mine'), u && typesFor(u.cat)[u.type] ? u.type : '');
   $('#fStart').value = u ? u.start : (date || iso(today()));
   $('#fEnd').value = u ? u.end : (date || iso(today()));
   $('#fTime').value = u ? (u.time || '') : '';
@@ -1192,7 +1202,11 @@ function openEdit(id, date) {
   openDlg($('#dlgEdit'));
   setTimeout(() => $('#fTitle').focus(), 50);
 }
-$('#fCat').addEventListener('change', () => { if (!colorTouched) $('#fColor').value = defaultColor(); });
+$('#fCat').addEventListener('change', () => {
+  const cur = $('#fType').value;
+  fillSelect($('#fType'), typePairs($('#fCat').value), typesFor($('#fCat').value)[cur] ? cur : '');
+  if (!colorTouched) $('#fColor').value = defaultColor();
+});
 $('#fType').addEventListener('change', () => { if (!colorTouched) $('#fColor').value = defaultColor(); });
 $('#fColor').addEventListener('input', () => { colorTouched = true; });
 $('#fStart').addEventListener('change', () => { const s = $('#fStart').value, e = $('#fEnd').value; if (!e || e < s) $('#fEnd').value = s; updHijriHint(); });
@@ -1401,7 +1415,7 @@ function vevent(e) {
     L.push('DTSTART;VALUE=DATE:' + icsDate(e.start), 'DTEND;VALUE=DATE:' + icsDate(iso(addDays(parse(e.end), 1))));
   }
   if (e.place) L.push('LOCATION:' + icsEsc(placeTxt(e.place)));
-  L.push('DESCRIPTION:' + icsEsc(CATS[e.cat].label + (TYPES[e.type] ? ' — ' + TYPES[e.type].label : '') + '\nهجري: ' + rangeTxt(e, hTxt) + (e.approx ? '\n(تاريخ تقريبي)' : '') + (e.notes ? '\n' + e.notes : '')));
+  L.push('DESCRIPTION:' + icsEsc(CATS[e.cat].label + (typeOf(e) ? ' — ' + typeOf(e).label : '') + '\nهجري: ' + rangeTxt(e, hTxt) + (e.approx ? '\n(تاريخ تقريبي)' : '') + (e.notes ? '\n' + e.notes : '')));
   L.push('CATEGORIES:' + icsEsc(CATS[e.cat].short));
   const a = ALARMS[e.id] && ALARMS[e.id] !== 'none' ? ALARMS[e.id] : '1d';
   L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title), 'TRIGGER:' + TRIG[a], 'END:VALARM', 'END:VEVENT');
@@ -1418,7 +1432,7 @@ function downloadICS(evs, name) {
 }
 function exportEvents() { const v = $('#expCat').value; return getAllEvents({ cats: v === 'all' ? visibleCats() : [v] }); }
 const expLabel = () => ($('#expCat').value === 'all' ? 'كل الفئات الظاهرة' : CATS[$('#expCat').value].label) + (S.city !== 'all' ? ' · ' + CITIES.find(c => c[0] === S.city)[1] : '');
-const catTxt = e => CATS[e.cat].short + (TYPES[e.type] ? ' — ' + TYPES[e.type].label : '') + (e.approx ? ' (تقريبي)' : '');
+const catTxt = e => CATS[e.cat].short + (typeOf(e) ? ' — ' + typeOf(e).label : '') + (e.approx ? ' (تقريبي)' : '');
 $('#btnIcs').addEventListener('click', () => downloadICS(getAllEvents(), 'مواعيد-الاتحاد-2026-2027.ics'));
 $('#btnCsv').addEventListener('click', () => {
   const evs = exportEvents(); if (!evs.length) { toast('لا توجد مواعيد في هذه الفئة'); return; }
@@ -1489,7 +1503,7 @@ $('#btnRead').addEventListener('click', async () => {
       let s = String(ev.start || '').trim(), en = String(ev.end || ev.start || '').trim();
       if (ev.calendar === 'hijri') { const cv = x => { const p = x.split('-').map(Number); const g = p.length === 3 ? hijriToGreg(p[0], p[1], p[2]) : null; return g ? iso(g) : ''; }; s = cv(s); en = cv(en); }
       if (!isIso(s)) s = ''; if (!isIso(en)) en = s; if (s && en < s) en = s;
-      ROWS.push({ inc: true, title: String(ev.title || '').trim(), start: s, end: en, place: String(ev.place || '').trim(), cat, type: TYPES[ev.type] ? ev.type : '', notes: String(ev.notes || '').trim() }); n++;
+      ROWS.push({ inc: true, title: String(ev.title || '').trim(), start: s, end: en, place: String(ev.place || '').trim(), cat, type: typesFor(cat)[ev.type] ? ev.type : '', notes: String(ev.notes || '').trim() }); n++;
     });
     renderRows();
     impMsg(n ? '✅ تم استخراج ' + n + ' موعد. راجعها ثم اضغط «إضافة المحدد إلى التقويم».' : 'لم يُعثر على مواعيد في الصورة.', n ? 'ok' : 'err');
@@ -1509,7 +1523,7 @@ function renderRows() {
     '<td><input type="date" data-f="end" value="' + esc(r.end) + '"></td>' +
     '<td style="min-width:150px"><input type="text" data-f="place" value="' + esc(r.place) + '"></td>' +
     '<td><select data-f="cat">' + opt(catPairs(), r.cat) + '</select></td>' +
-    '<td><select data-f="type">' + opt(typePairs(), r.type) + '</select></td>' +
+    '<td><select data-f="type">' + opt(typePairs(r.cat), r.type) + '</select></td>' +
     '<td style="min-width:120px"><input type="text" data-f="notes" value="' + esc(r.notes) + '"></td>' +
     '<td><button type="button" class="del" aria-label="حذف الصف">🗑</button></td></tr>').join('');
 }
@@ -1517,6 +1531,11 @@ function onRowEdit(e) {
   const tr = e.target.closest('tr[data-i]'), f = e.target.dataset.f; if (!tr || !f) return;
   const r = ROWS[+tr.dataset.i]; r[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
   if (f === 'start' && (!r.end || r.end < r.start)) { r.end = r.start; tr.querySelector('[data-f=end]').value = r.end; }
+  if (f === 'cat') {
+    if (!typesFor(r.cat)[r.type]) r.type = '';
+    const ts = tr.querySelector('[data-f=type]');
+    ts.innerHTML = typePairs(r.cat).map(p => '<option value="' + esc(p[0]) + '"' + (p[0] === r.type ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
+  }
   tr.classList.toggle('bad', !rowValid(r));
 }
 $('#impRows').addEventListener('input', onRowEdit);
@@ -1649,7 +1668,7 @@ function tickCountdown(force) {
   if (force || key !== CD_KEY || cd.hidden) {
     CD_KEY = key; cd.hidden = false; cd.dataset.id = e.id; cd.style.setProperty('--c', e.bg);
     cd.setAttribute('aria-label', 'البطولة القادمة: ' + e.title);
-    cd.innerHTML = '<div class="cd-info"><div class="cd-lbl">⏳ البطولة القادمة · ' + esc(CATS[e.cat].short) + (TYPES[e.type] ? ' · ' + esc(TYPES[e.type].label) : '') + '</div><div class="cd-title">' + esc(e.title) + '</div><div class="cd-meta"><span class="full">📅 ' + esc(rangeTxt(e, gTxt)) + '<br>🌙 ' + esc(rangeTxt(e, hTxt)) + ' · 📍 ' + esc(placeTxt(e.place)) + '</span><span class="short">' + esc(shortRange(e)) + (e.place ? ' · ' + esc(shortPlace(e.place)) : '') + '</span></div></div>' +
+    cd.innerHTML = '<div class="cd-info"><div class="cd-lbl">⏳ البطولة القادمة · ' + esc(CATS[e.cat].short) + (typeOf(e) ? ' · ' + esc(typeOf(e).label) : '') + '</div><div class="cd-title">' + esc(e.title) + '</div><div class="cd-meta"><span class="full">📅 ' + esc(rangeTxt(e, gTxt)) + '<br>🌙 ' + esc(rangeTxt(e, hTxt)) + ' · 📍 ' + esc(placeTxt(e.place)) + '</span><span class="short">' + esc(shortRange(e)) + (e.place ? ' · ' + esc(shortPlace(e.place)) : '') + '</span></div></div>' +
       '<div class="cd-units">' + [['d', 'يوم'], ['h', 'ساعة'], ['m', 'دقيقة'], ['s', 'ثانية']].map(u => '<div class="cd-u ' + u[0] + '"><b data-u="' + u[0] + '"></b><small>' + u[1] + '</small></div>').join('') + '</div>';
     liveLayout();
   }
