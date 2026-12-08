@@ -751,9 +751,9 @@ const TYPES = {
 };
 /* أنواع البارالمبية فقط: فرق، فردي، زوجي — لكل نوع لونه */
 const PARA_TYPES = {
-  'فرق':  { bg: '#0B7285', fg: '#FFFFFF', label: 'الفرق' },
-  'فردي': { bg: '#66D9E8', fg: '#0B2530', label: 'الفردي' },
-  'زوجي': { bg: '#F783AC', fg: '#1D1D1D', label: 'الزوجي' }
+  'فرق':  { bg: '#E03131', fg: '#FFFFFF', label: 'الفرق' },
+  'فردي': { bg: '#1971C2', fg: '#FFFFFF', label: 'الفردي' },
+  'زوجي': { bg: '#2F9E44', fg: '#FFFFFF', label: 'الزوجي' }
 };
 const typesFor = cat => cat === 'para' ? PARA_TYPES : TYPES;
 const typeOf = e => (e && e.type) ? (typesFor(e.cat)[e.type] || null) : null;
