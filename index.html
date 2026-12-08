@@ -108,6 +108,7 @@ main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:14px calc(12px + e
 .titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 4px}
 .titlebar h2{margin:0;font-size:22px}
 #periodSub{color:var(--muted);font-size:14px}
+#periodNum{color:var(--green);font-size:15px;font-weight:700;margin-top:2px}
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
 .legend{max-width:100%}
 .legend span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));color:var(--text);font-weight:600}
@@ -569,7 +570,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   </section>
 
   <section class="titlebar">
-    <div><h2 id="periodTitle"></h2><div id="periodSub"></div><span class="sync" id="syncPill" hidden></span></div>
+    <div><h2 id="periodTitle"></h2><div id="periodNum" hidden></div><div id="periodSub"></div><span class="sync" id="syncPill" hidden></span></div>
     <div class="legend" id="legend"></div>
   </section>
 
@@ -918,6 +919,9 @@ function yearMonths() {
   for (let i = 0; i < 12; i++) { const e = hEnd(s); out.push({ first: s, last: e }); s = addDays(e, 1); }
   return out;
 }
+/* رقم الشهر: «الشهر 7» أو «الشهر 7 و 8» */
+const hNums = (a, b) => { const A = hijri(a), B = hijri(b); return 'الشهر ' + A.m + (A.m === B.m && A.y === B.y ? '' : ' و ' + B.m); };
+const gNums = (a, b) => 'الشهر ' + (a.getMonth() + 1) + (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? '' : ' و ' + (b.getMonth() + 1));
 function hSpan(a, b) {
   const A = hijri(a), B = hijri(b), na = fHmonth.format(a), nb = fHmonth.format(b);
   if (A.m === B.m && A.y === B.y) return na + ' ' + A.y + ' هـ';
@@ -956,11 +960,11 @@ function segInd(seg) {
   bs.forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
 }
 function renderTitle() {
-  let t = '', s = '';
+  let t = '', s = '', n = '';
   if (S.view === 'month') {
     const r = monthRange();
-    if (S.cal === 'g') { t = fGmonth.format(r.first) + ' ' + r.first.getFullYear(); s = hSpan(r.first, r.last); }
-    else { t = fHmonth.format(r.first) + ' ' + hijri(r.first).y + ' هـ'; s = gSpan(r.first, r.last); }
+    if (S.cal === 'g') { t = fGmonth.format(r.first) + ' ' + r.first.getFullYear(); n = 'الشهر ' + (r.first.getMonth() + 1); s = hSpan(r.first, r.last) + ' · ' + hNums(r.first, r.last); }
+    else { t = fHmonth.format(r.first) + ' ' + hijri(r.first).y + ' هـ'; n = 'الشهر ' + hijri(r.first).m; s = gSpan(r.first, r.last) + ' · ' + gNums(r.first, r.last); }
   } else if (S.view === 'year') {
     const ms = yearMonths(), a = ms[0].first, b = ms[11].last;
     if (S.cal === 'g') { t = 'سنة ' + a.getFullYear() + ' م'; s = hijri(a).y + ' – ' + hijri(b).y + ' هـ'; }
@@ -971,6 +975,7 @@ function renderTitle() {
   }
   if (S.city !== 'all') s += ' · 📍 ' + CITIES.find(c => c[0] === S.city)[1];
   $('#periodTitle').textContent = t; $('#periodSub').textContent = s;
+  const pn = $('#periodNum'); pn.textContent = n; pn.hidden = !n;
 }
 
 function evBar(e, k) {
