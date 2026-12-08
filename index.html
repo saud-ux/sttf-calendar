@@ -372,12 +372,11 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .rtable tr.bad td{background:rgba(201,42,42,.07)}
 .rtable .del{border:0;background:none;color:#C92A2A;font-size:16px}
 
-/* التنبيهات المنبثقة */
+/* الرسائل المنبثقة */
 #toasts{pointer-events:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:2000;width:min(460px,calc(100vw - 24px))}
 .toast{pointer-events:auto;background:#16313A;color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center;border-inline-start:5px solid var(--green);animation:tin .25s ease-out;font-size:14px}
 .toast span{flex:1}
 .toast button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:5px 10px;font-weight:700}
-.toast.alarm{border-color:#FFD400}
 @keyframes tin{from{transform:translateY(12px);opacity:0}}
 
 /* ورقة الطباعة */
@@ -578,18 +577,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 
   <section class="card tools">
     <div>
-      <h3>🔔 التنبيهات</h3>
-      <div class="row">
-        <button class="btn" id="btnAlarm" type="button">تفعيل التنبيهات</button>
-        <span class="status" id="alarmStatus">غير مفعّلة</span>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <label class="cityf">⚡ تنبيه سريع لكل البطولات:
-          <select id="quickAlarm"><option value="">اختر…</option><option value="1d">قبلها بيوم</option><option value="1w">قبلها بأسبوع</option><option value="1h">قبلها بساعة</option><option value="start">عند البدء</option><option value="none">إلغاء الكل</option></select>
-        </label>
-      </div>
-    </div>
-    <div>
       <h3>📤 التصدير والطباعة</h3>
       <div class="row">
         <select id="expCat" aria-label="الفئة"></select>
@@ -637,7 +624,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
         <label>اللون<input type="color" id="fColor" value="#C2255C"></label>
         <label class="full">المكان<input type="text" id="fPlace" maxlength="160" placeholder="مثال: الصالة الخضراء - الرياض"></label>
         <label class="full">ملاحظات<textarea id="fNotes" rows="3" maxlength="1000"></textarea></label>
-        <label class="full">التنبيه<select id="fAlarm"></select></label>
       </div>
       <div class="msg err" id="editMsg"></div>
       <p class="note" id="fHijri"></p>
@@ -770,8 +756,6 @@ const CATS = {
   mine:    { label: 'مواعيدي', short: 'مواعيدي', color: '#C2255C' }
 };
 const CAT_KEYS = Object.keys(CATS);
-const ALARM_OPTS = [['none', 'بدون'], ['start', 'عند البدء'], ['1h', 'قبلها بساعة'], ['1d', 'قبلها بيوم'], ['1w', 'قبلها بأسبوع']];
-const ALARM_MS = { start: 0, '1h': 3600e3, '1d': 864e5, '1w': 7 * 864e5 };
 
 (function () {
 'use strict';
@@ -859,8 +843,8 @@ const placeTxt = p => !p ? '—' : (String(p).trim().toUpperCase() === 'TBD' ? '
 let USER = SHARED ? LS.get('sttf.shared', null) : LS.get('sttf.user', []);
 if (!Array.isArray(USER)) USER = SHARED ? null : [];
 let OVER = LS.get('sttf.over', {}) || {};
-let ALARMS = LS.get('sttf.alarms', {}) || {};
-let FIRED = LS.get('sttf.fired', {}) || {};
+/* أُزيلت التنبيهات: تنظيف بياناتها القديمة من الجهاز */
+LS.del('sttf.alarms'); LS.del('sttf.fired');
 const PREFS = Object.assign({ view: 'month', cal: 'g', past: false, city: 'all' }, LS.get('sttf.prefs', {}));
 PREFS.cats = Object.assign({ sport: true, para: true, asia: true, study: true, holiday: true, mine: true }, PREFS.cats || {});
 const S = { view: PREFS.view, cal: PREFS.cal, anchor: today(), q: '', city: CITIES.some(c => c[0] === PREFS.city) ? PREFS.city : 'all' };
@@ -1058,14 +1042,13 @@ function fillList() {
     const past = e.end < tk, now = e.start <= tk && e.end >= tk;
     const t = typeOf(e);
     const dayNum = S.cal === 'g' ? d.getDate() : hp.d, mon = S.cal === 'g' ? fGmonth.format(d) : fHmonth.format(d);
-    const al = ALARMS[e.id] && ALARMS[e.id] !== 'none' ? ' · 🔔 ' + ALARM_OPTS.find(o => o[0] === ALARMS[e.id])[1] : '';
     h += '<article class="lcard' + (past ? ' past' : '') + '" data-id="' + esc(e.id) + '" style="--i:' + Math.min(idx, 15) + ';--c:' + e.bg + '" tabindex="0" role="button">' +
       '<div class="lc-date"><b>' + dayNum + '</b><span>' + esc(mon) + '</span></div><div class="lc-body"><h3>' + esc(e.title) + '</h3><div class="chips">' +
       '<span class="chip" style="--c:' + CATS[e.cat].color + '">' + esc(CATS[e.cat].short) + '</span>' +
       (t ? '<span class="chip" style="--c:' + t.bg + ';--f:' + t.fg + '">' + esc(t.label) + '</span>' : '') +
       (now ? '<span class="chip now">جارية الآن</span>' : '') + (past ? '<span class="chip line">منتهية</span>' : '') +
       (e.approx ? '<span class="chip warn">تقريبي</span>' : '') + (e.moved ? '<span class="chip line">↔ معدّل</span>' : '') +
-      '</div><div class="lc-meta"><span>📅 ' + esc(rangeTxt(e, gTxt)) + '</span><span>🌙 ' + esc(rangeTxt(e, hTxt)) + '</span><span>📍 ' + esc(placeTxt(e.place)) + (e.time ? ' · 🕗 ' + esc(e.time) : '') + ' · ' + e.dayCount + ' ' + (e.dayCount > 2 && e.dayCount < 11 ? 'أيام' : 'يوم') + esc(al) + '</span></div></div></article>';
+      '</div><div class="lc-meta"><span>📅 ' + esc(rangeTxt(e, gTxt)) + '</span><span>🌙 ' + esc(rangeTxt(e, hTxt)) + '</span><span>📍 ' + esc(placeTxt(e.place)) + (e.time ? ' · 🕗 ' + esc(e.time) : '') + ' · ' + e.dayCount + ' ' + (e.dayCount > 2 && e.dayCount < 11 ? 'أيام' : 'يوم') + '</span></div></div></article>';
   });
   box.innerHTML = h;
 }
@@ -1139,7 +1122,7 @@ function toast(msg, action, ms, cls) {
 /* التفاصيل */
 function openDetails(id) {
   const e = findEvent(id); if (!e) return;
-  const t = typeOf(e), alarm = ALARMS[e.id] || 'none';
+  const t = typeOf(e);
   const rows = [
     ['التصنيف', esc(CATS[e.cat].label) + (t ? ' — ' + esc(t.label) : '') + (e.approx ? ' <span class="chip warn">تقريبي</span>' : '')],
     ['ميلادي', esc(e.start === e.end ? fGw.format(parse(e.start)) : rangeTxt(e, gTxt))],
@@ -1150,9 +1133,7 @@ function openDetails(id) {
   ];
   if (e.notes) rows.push(['ملاحظات', esc(e.notes).replace(/\n/g, '<br>')]);
   if (e.moved) rows.push(['التاريخ الأصلي', esc(rangeTxt({ start: e.origStart, end: e.origEnd }, gTxt))]);
-  rows.push(['التنبيه', '<select id="detAlarm">' + ALARM_OPTS.map(o => '<option value="' + o[0] + '"' + (o[0] === alarm ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>']);
   $('#detBody').innerHTML = '<div class="dtitle" style="--c:' + e.bg + '"><span class="sw"></span><h4>' + esc(e.title) + '</h4></div>' + rows.map(r => '<div class="drow"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>').join('');
-  $('#detAlarm').addEventListener('change', ev => { setAlarm(e.id, ev.target.value); toast('تم حفظ التنبيه: ' + ev.target.selectedOptions[0].text); });
   const f = $('#detFoot'); f.innerHTML = '';
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; f.append(b); return b; };
   btn('💬 واتساب', 'wa', () => shareWA(e));
@@ -1173,7 +1154,6 @@ function shareWA(e) {
   const url = 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
   const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
 }
-function setAlarm(id, v) { const old = ALARMS[id] || 'none'; if (v === 'none') delete ALARMS[id]; else ALARMS[id] = v; LS.set('sttf.alarms', ALARMS); if (old !== v) syncAlarmsSoon(); if (S.view === 'list') fillList(); }
 
 /* نافذة اليوم */
 let dayDate = '';
@@ -1209,7 +1189,6 @@ function openEdit(id, date) {
   $('#fTime').value = u ? (u.time || '') : '';
   $('#fPlace').value = u ? (u.place || '') : '';
   $('#fNotes').value = u ? (u.notes || '') : '';
-  fillSelect($('#fAlarm'), ALARM_OPTS, u ? (ALARMS[u.id] || 'none') : 'none');
   colorTouched = !!(u && isHex(u.color));
   $('#fColor').value = colorTouched ? u.color : defaultColor();
   $('#btnDel').hidden = !u;
@@ -1241,7 +1220,7 @@ $('#editForm').addEventListener('submit', ev => {
   if (prev.start !== s || prev.end !== e) obj.days = 0;
   delete obj.builtin;
   if (i >= 0) USER[i] = obj; else USER.push(obj);
-  persist(obj); setAlarm(id, $('#fAlarm').value);
+  persist(obj);
   closeDlg($('#dlgEdit'));
   if (S.view !== 'list') S.anchor = parse(s);
   render(); toast(i >= 0 ? 'تم تحديث الموعد' : 'تمت إضافة الموعد');
@@ -1250,7 +1229,7 @@ $('#btnDel').addEventListener('click', () => deleteEvent($('#fId').value));
 async function deleteEvent(id) {
   const u = USER.find(x => x.id === id); if (!u) return;
   if (!(await ask('حذف الموعد «' + u.title + '» نهائياً؟' + (SHARED ? ' (سيُحذف عند الجميع)' : ''), 'حذف'))) return;
-  USER = USER.filter(x => x.id !== id); delete ALARMS[id]; LS.set('sttf.alarms', ALARMS); syncAlarmsSoon(); persistDel(id);
+  USER = USER.filter(x => x.id !== id); persistDel(id);
   closeDlg($('#dlgEdit')); closeDlg($('#dlgDetails')); render(); toast('تم حذف الموعد');
 }
 
@@ -1347,64 +1326,7 @@ $('#btnResetAll').addEventListener('click', async () => { if (await ask('است�
 /* التصميم: عصري (ثابت) */
 function applyTheme() { document.documentElement.dataset.theme = 'b'; }
 
-/* ---------- التنبيهات ---------- */
-let AC = null;
-function beep() {
-  try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume();
-    [0, 0.22].forEach((t, i) => {
-      const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = i ? 1175 : 880;
-      g.gain.setValueAtTime(0.0001, AC.currentTime + t); g.gain.exponentialRampToValueAtTime(0.25, AC.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + t + 0.18);
-      o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t); o.stop(AC.currentTime + t + 0.2);
-    });
-  } catch (e) {}
-}
-function alarmStatus() {
-  const el = $('#alarmStatus'); el.className = 'status';
-  if (PUSH.sub && Notification.permission === 'granted') { el.textContent = 'مفعّلة — حتى والموقع مقفول'; el.classList.add('ok'); return; }
-  if (!('Notification' in window)) { el.textContent = 'داخل الصفحة فقط'; el.classList.add('ok'); return; }
-  const p = Notification.permission;
-  if (p === 'granted') { el.textContent = 'مفعّلة'; el.classList.add('ok'); }
-  else if (p === 'denied') { el.textContent = 'محظورة'; el.classList.add('bad'); }
-  else el.textContent = 'غير مفعّلة';
-}
-$('#btnAlarm').addEventListener('click', async () => {
-  beep();
-  if (SHARED && IS_IOS && !IS_STANDALONE) {
-    toast('في الآيفون: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»، وافتح الموقع من الأيقونة، وبعدها فعّل التنبيهات من هنا.', null, 15000);
-    return;
-  }
-  if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
-  if ('Notification' in window && Notification.permission === 'denied') { alarmStatus(); toast('إشعارات المتصفح محظورة — ستظهر التنبيهات داخل الصفحة مع الصوت فقط. يمكنك السماح بها من إعدادات الموقع في المتصفح.', null, 9000); return; }
-  if (PUSH.can && Notification.permission === 'granted') {
-    let ok = false; try { ok = await enablePush(); } catch (e) { ok = false; }
-    alarmStatus();
-    if (ok) toast(Object.keys(ALARMS).length ? 'تم تفعيل التنبيهات 🔔 وبتوصلك حتى والموقع مقفول' : 'تم التفعيل 🔔 — الحين اختر التنبيه لكل موعد من تفاصيله، أو استخدم «تنبيه سريع لكل البطولات»', null, 9000);
-    else toast('تعذّر التسجيل للتنبيهات — حاول مرة ثانية', null, 8000);
-    return;
-  }
-  alarmStatus(); toast('تم تفعيل التنبيهات وتجربة الصوت 🔔');
-});
 function startMs(e) { const d = parse(e.start), t = (e.time || '08:00').split(':').map(Number); d.setHours(t[0] || 0, t[1] || 0, 0, 0); return d.getTime(); }
-function checkAlarms() {
-  const now = Date.now(); let changed = false;
-  getAllEvents({ cats: CAT_KEYS }).forEach(e => {
-    const a = ALARMS[e.id]; if (!a || a === 'none' || !(a in ALARM_MS)) return;
-    const st = startMs(e), trig = st - ALARM_MS[a], endMs = parse(e.end).getTime() + 864e5;
-    const key = e.id + '|' + e.start + '|' + (e.time || '') + '|' + a;
-    if (now >= trig && now < endMs && !FIRED[key]) {
-      FIRED[key] = now; changed = true;
-      const when = a === 'start' ? 'بدأ الآن' : 'يبدأ ' + ALARM_OPTS.find(o => o[0] === a)[1].replace('قبلها ', 'بعد ').replace('بعد بساعة', 'بعد ساعة').replace('بعد بيوم', 'غداً').replace('بعد بأسبوع', 'بعد أسبوع');
-      toast('🔔 ' + e.title + ' — ' + when + ' (' + gTxt(e.start) + ')', { label: 'عرض', fn: () => openDetails(e.id) }, 20000, 'alarm');
-      beep();
-      if (!PUSH.sub && 'Notification' in window && Notification.permission === 'granted') {
-        try { const n = new Notification(e.title, { body: when + ' — ' + gTxt(e.start) + ' / ' + hTxt(e.start) + '\n' + placeTxt(e.place), tag: key, icon: $('#logoImg').src }); n.onclick = () => { window.focus(); openDetails(e.id); }; } catch (er) {}
-      }
-    }
-  });
-  if (changed) LS.set('sttf.fired', FIRED);
-}
 
 /* ---------- التصدير ---------- */
 function download(content, name, type) {
@@ -1420,7 +1342,6 @@ function fold(line) {
 }
 const icsDate = s => s.replace(/-/g, '');
 function stamp() { const d = new Date(); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + pad(d.getUTCSeconds()) + 'Z'; }
-const TRIG = { start: 'PT0M', '1h': '-PT1H', '1d': '-P1D', '1w': '-P1W' };
 function vevent(e) {
   const L = ['BEGIN:VEVENT', 'UID:' + e.id + '-' + icsDate(e.start) + '@sttf-calendar', 'DTSTAMP:' + stamp(), 'SUMMARY:' + icsEsc(e.title)];
   if (e.time) {
@@ -1433,8 +1354,7 @@ function vevent(e) {
   if (e.place) L.push('LOCATION:' + icsEsc(placeTxt(e.place)));
   L.push('DESCRIPTION:' + icsEsc(CATS[e.cat].label + (typeOf(e) ? ' — ' + typeOf(e).label : '') + '\nهجري: ' + rangeTxt(e, hTxt) + (e.approx ? '\n(تاريخ تقريبي)' : '') + (e.notes ? '\n' + e.notes : '')));
   L.push('CATEGORIES:' + icsEsc(CATS[e.cat].short));
-  const a = ALARMS[e.id] && ALARMS[e.id] !== 'none' ? ALARMS[e.id] : '1d';
-  L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title), 'TRIGGER:' + TRIG[a], 'END:VALARM', 'END:VEVENT');
+  L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(e.title), 'TRIGGER:-P1D', 'END:VALARM', 'END:VEVENT');
   return L;
 }
 function downloadICS(evs, name) {
@@ -1620,45 +1540,19 @@ async function remote(kind, payload) {
 function persist(evs) { if (SHARED) { LS.set('sttf.shared', USER); remote('upsert', evs); } else saveUser(); }
 function persistDel(id) { if (SHARED) { LS.set('sttf.shared', USER); remote('del', id); } else saveUser(); }
 
-/* ---------- إشعارات Push (تصل والموقع مقفول) ---------- */
-const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const IS_STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-const PUSH = { can: !!(SHARED && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext), reg: null, sub: null };
-function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+/* ---------- العمل بدون إنترنت (Service Worker) ---------- */
 async function initSW() {
   if (!SHARED || !('serviceWorker' in navigator) || !window.isSecureContext) return;
   try {
-    PUSH.reg = await navigator.serviceWorker.register('sw.js');
-    if (PUSH.can) { PUSH.sub = await PUSH.reg.pushManager.getSubscription(); if (PUSH.sub) syncAlarms(); }
+    const reg = await navigator.serviceWorker.register('sw.js');
+    /* أُزيلت التنبيهات: إلغاء أي اشتراك إشعارات قديم على هذا الجهاز */
+    const sub = reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub) {
+      try { await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'unsubscribe', endpoint: sub.endpoint }) }); } catch (e) {}
+      await sub.unsubscribe();
+    }
   } catch (e) {}
-  alarmStatus();
 }
-async function enablePush() {
-  const reg = PUSH.reg || await navigator.serviceWorker.ready;
-  let key = CFG.vapidPublicKey;
-  if (!key) { const r = await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'vapid' }) }); key = (await r.json()).publicKey; }
-  if (!key) throw new Error('unavailable');
-  PUSH.sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(key) }));
-  return syncAlarms(true);
-}
-let syncTimer = 0;
-function syncAlarmsSoon() { if (PUSH.sub) { clearTimeout(syncTimer); syncTimer = setTimeout(syncAlarms, 700); } }
-async function syncAlarms(loud) {
-  if (!PUSH.sub) return false;
-  try {
-    const r = await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'subscribe', subscription: PUSH.sub.toJSON(), alarms: ALARMS }) });
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return true;
-  } catch (e) { if (loud) toast('تعذّر تفعيل التنبيهات — حاول مرة ثانية', null, 8000); return false; }
-}
-$('#quickAlarm').addEventListener('change', e => {
-  const v = e.target.value; if (!v) return;
-  const evs = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' });
-  evs.forEach(ev => { if (v === 'none') delete ALARMS[ev.id]; else ALARMS[ev.id] = v; });
-  LS.set('sttf.alarms', ALARMS); syncAlarmsSoon(); if (S.view === 'list') fillList();
-  toast(v === 'none' ? 'تم إلغاء تنبيهات كل البطولات' : 'تم ضبط «' + e.target.selectedOptions[0].text + '» لـ ' + evs.length + ' بطولة');
-  e.target.value = '';
-});
 
 /* ---------- البطاقات الحيّة ---------- */
 function shortRange(e) {
@@ -1743,7 +1637,7 @@ VIEW.addEventListener('touchend', e => {
 fillSelect($('#citySel'), CITIES, S.city);
 fillSelect($('#expCat'), [['all', 'الكل']].concat(CAT_KEYS.map(k => [k, CATS[k].short])), 'all');
 if (!CAN_EDIT) document.body.classList.add('viewonly');
-renderFilters(); applyTheme(); alarmStatus(); render(); renderSync();
+renderFilters(); applyTheme(); render(); renderSync();
 if (SHARED && ADMIN) {
   const bar = document.createElement('div');
   bar.style.cssText = 'text-align:center;margin:2px 0 6px';
@@ -1756,10 +1650,9 @@ if (SHARED) {
   setInterval(() => { if (!document.hidden) pullShared(); }, 60000);
 }
 (function () { const q = new URLSearchParams(location.search).get('event'); if (q) setTimeout(() => { const e = findEvent(q); if (e) { S.anchor = parse(e.start); render(); openDetails(q); } }, SHARED ? 1800 : 300); })();
-setInterval(checkAlarms, 30000); setTimeout(checkAlarms, 1500);
 let liveTicks = 0;
 setInterval(() => { if (document.hidden) return; if (++liveTicks % 60 === 0) renderLive(); else tickCountdown(); }, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkAlarms(); renderLive(); if (SHARED) pullShared(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderLive(); if (SHARED) pullShared(); } });
 window.__sttf = { getAllEvents, render, S, hijri, hijriToGreg, moveEvent, nav };
 })();
 </script>
