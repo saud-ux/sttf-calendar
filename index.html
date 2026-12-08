@@ -1079,7 +1079,7 @@ function renderLegend() {
   });
   box.hidden = !seen.size;
   const chip = g => '<span style="--c:' + g.bg + ';--f:' + g.fg + '"><i class="dot" aria-hidden="true"></i>' + esc(g.labels.join(' / ')) + '</span>';
-  const GRP = [['sport', 'رياضية'], ['para', PARA_MARK + 'بارالمبية'], ['other', 'أخرى']], all = [...seen.values()];
+  const GRP = [['sport', 'أسوياء'], ['para', PARA_MARK + 'بارالمبية'], ['other', 'أخرى']], all = [...seen.values()];
   box.innerHTML = GRP.map(([k, name]) => { const gs = all.filter(g => g.grp === k); return gs.length ? '<div class="lg-row"><b class="lg-h">' + esc(name) + '</b>' + gs.map(chip).join('') + '</div>' : ''; }).join('');
 }
 function renderFilters() {
