@@ -495,6 +495,11 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .ps-table thead{display:table-header-group}
   .ps-table td.t{background:var(--c)!important;color:var(--f)!important;font-weight:700}
   .ps-table td.n{text-align:center;width:28px}
+  .ps-sec+.ps-sec{break-before:page;page-break-before:always}
+  .ps-h{margin:4px 0 8px;font-size:16px;color:#fff!important;background:#1B8A4B!important;padding:6px 10px;border-radius:6px}
+  .ps-h.para{background:#0B7285!important}
+  .ps-h.other{background:#16313A!important}
+  .ps-h small{font-weight:400;font-size:12px}
   .ps-foot{margin-top:10px;font-size:10.5px;color:#555;text-align:center}
 }
 </style>
@@ -1434,24 +1439,29 @@ function buildXlsx(sheets) {
   ].concat(sheets.map((sh, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', sheetXml(sh)]));
   return zipStore(files, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
+/* تقسيم التصدير: الأسوياء، ثم البارالمبية، ثم باقي الفئات في «أخرى» (تُحذف المجموعة الفارغة) */
+function exportGroups(evs) {
+  return [['أسوياء', 'sport', e => e.cat === 'sport'], ['بارالمبية', 'para', e => e.cat === 'para'], ['أخرى', 'other', e => e.cat !== 'sport' && e.cat !== 'para']]
+    .map(([name, cat, f]) => ({ name, cat, list: evs.filter(f) })).filter(g => g.list.length);
+}
 $('#btnCsv').addEventListener('click', () => {
   const evs = exportEvents(); if (!evs.length) { toast('لا توجد مواعيد في هذه الفئة'); return; }
   const HDR = ['م', 'الفعالية', 'التصنيف', 'من (ميلادي)', 'إلى (ميلادي)', 'من (هجري)', 'إلى (هجري)', 'المكان', 'عدد الأيام', 'ملاحظات'];
   const gnum = s => { const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
   const rowsOf = list => [HDR].concat(list.map((e, i) => [i + 1, e.title, catTxt(e), gnum(e.start), gnum(e.end), hTxt(e.start), hTxt(e.end), placeTxt(e.place), e.dayCount, [e.time ? 'الوقت ' + e.time : '', e.notes].filter(Boolean).join(' — ')]));
-  /* صفحة للأسوياء، وصفحة للبارالمبية، وباقي الفئات في صفحة «أخرى» */
-  const groups = [['أسوياء', e => e.cat === 'sport', 1], ['بارالمبية', e => e.cat === 'para', 2], ['أخرى', e => e.cat !== 'sport' && e.cat !== 'para', 1]];
-  const sheets = groups.map(([name, f, style]) => ({ name, style, list: evs.filter(f) })).filter(g => g.list.length).map(g => ({ name: g.name, style: g.style, rows: rowsOf(g.list) }));
+  const sheets = exportGroups(evs).map(g => ({ name: g.name, style: g.cat === 'para' ? 2 : 1, rows: rowsOf(g.list) }));
   download(buildXlsx(sheets), 'مواعيد-الاتحاد-2026-2027.xlsx');
   toast('تم تصدير ' + evs.length + ' موعد إلى ملف Excel' + (sheets.length > 1 ? ' (' + sheets.map(s => s.name).join('، ') + ')' : ''));
 });
 $('#btnPrint').addEventListener('click', () => {
   const evs = exportEvents(); if (!evs.length) { toast('لا توجد مواعيد في هذه الفئة'); return; }
-  const now = new Date();
+  const now = new Date(), groups = exportGroups(evs);
   $('#printSheet').innerHTML = '<div class="ps-head"><img src="' + $('#logoImg').src + '" alt=""><div><h1>البرنامج الزمني للاتحاد السعودي لكرة الطاولة — موسم 2026 / 2027</h1><p>' + esc(expLabel()) + ' · ' + evs.length + ' موعد</p><p>تاريخ الطباعة: ' + esc(fG.format(now)) + ' م — ' + esc(fH.format(now)) + '</p></div></div>' +
-    '<table class="ps-table"><thead><tr><th>م</th><th>الفعالية</th><th>التصنيف</th><th>التاريخ (ميلادي)</th><th>التاريخ (هجري)</th><th>المكان</th></tr></thead><tbody>' +
-    evs.map((e, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="t" style="--c:' + e.bg + ';--f:' + e.fg + '">' + esc(e.title) + '</td><td>' + esc(catTxt(e)) + '</td><td>' + esc(rangeTxt(e, gTxt)) + '</td><td>' + esc(rangeTxt(e, hTxt)) + '</td><td>' + esc(placeTxt(e.place)) + '</td></tr>').join('') +
-    '</tbody></table><p class="ps-foot">تصميم وبرمجة: المبرمج سعود الحمد</p>';
+    groups.map(g => '<section class="ps-sec">' + (groups.length > 1 ? '<h2 class="ps-h ' + g.cat + '">' + (g.cat === 'para' ? '♿ ' : '') + esc(g.name) + ' <small>· ' + g.list.length + ' موعد</small></h2>' : '') +
+      '<table class="ps-table"><thead><tr><th>م</th><th>الفعالية</th><th>التصنيف</th><th>التاريخ (ميلادي)</th><th>التاريخ (هجري)</th><th>المكان</th></tr></thead><tbody>' +
+      g.list.map((e, i) => '<tr><td class="n">' + (i + 1) + '</td><td class="t" style="--c:' + e.bg + ';--f:' + e.fg + '">' + esc(e.title) + '</td><td>' + esc(catTxt(e)) + '</td><td>' + esc(rangeTxt(e, gTxt)) + '</td><td>' + esc(rangeTxt(e, hTxt)) + '</td><td>' + esc(placeTxt(e.place)) + '</td></tr>').join('') +
+      '</tbody></table></section>').join('') +
+    '<p class="ps-foot">تصميم وبرمجة: المبرمج سعود الحمد</p>';
   setTimeout(() => window.print(), 60);
 });
 
