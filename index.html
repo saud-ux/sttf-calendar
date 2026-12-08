@@ -109,7 +109,10 @@ main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:14px calc(12px + e
 .titlebar h2{margin:0;font-size:22px}
 #periodSub{color:var(--muted);font-size:14px}
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
-.legend span{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:var(--c);color:var(--f)}
+.legend{max-width:100%}
+.legend span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));color:var(--text);font-weight:600}
+.legend .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 10px}
+.legend[hidden]{display:none!important}
 
 
 .only-m{display:none!important}
@@ -432,7 +435,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .fpanel .cityf{display:flex;width:100%;min-width:0}
   .fpanel .cityf select{flex:1;min-width:0;width:100%}
   .fpanel .filters{flex:none;width:100%}
-  .legend{display:none}
+  .titlebar{align-items:flex-start}
+  .legend{width:100%}
   .hint{font-size:11px;padding:6px 10px}
   .cr-name{font-size:18px}
   .dow .l{display:none}.dow .s{display:inline}
@@ -1067,9 +1071,21 @@ function fillList() {
 }
 
 function renderLegend() {
-  const sw = (t, pre) => '<span style="--c:' + t.bg + ';--f:' + t.fg + '">' + esc(pre + t.label) + '</span>';
-  $('#legend').innerHTML = (PREFS.cats.sport ? Object.values(TYPES).map(t => sw(t, '')).join('') : '') +
-    (PREFS.cats.para ? Object.values(PARA_TYPES).map(t => sw(t, 'بارالمبية: ')).join('') : '');
+  /* دليل الألوان: الألوان الظاهرة في الفترة المعروضة فقط، وماذا يمثل كل لون */
+  const box = $('#legend');
+  if (S.view === 'list') { box.innerHTML = ''; box.hidden = true; return; }
+  let a, b;
+  if (S.view === 'month') { const r = monthRange(); a = iso(r.first); b = iso(r.last); }
+  else { const ms = yearMonths(); a = iso(ms[0].first); b = iso(ms[11].last); }
+  const seen = new Map();
+  getAllEvents().filter(e => e.start <= b && e.end >= a).sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0).forEach(e => {
+    const t = typeOf(e), key = e.bg.toUpperCase();
+    const label = isHex(e.color) ? e.title : t ? (e.cat === 'para' ? 'بارالمبية: ' + t.label : t.label) : CATS[e.cat].label;
+    if (!seen.has(key)) seen.set(key, { bg: e.bg, fg: e.fg, labels: [] });
+    const g = seen.get(key); if (!g.labels.includes(label)) g.labels.push(label);
+  });
+  box.hidden = !seen.size;
+  box.innerHTML = [...seen.values()].map(g => '<span style="--c:' + g.bg + ';--f:' + g.fg + '"><i class="dot" aria-hidden="true"></i>' + esc(g.labels.join(' / ')) + '</span>').join('');
 }
 function renderFilters() {
   $('#filters').innerHTML = CAT_KEYS.map(k => '<label class="fchip" style="--c:' + CATS[k].color + '"><input type="checkbox" data-cat="' + k + '"' + (PREFS.cats[k] ? ' checked' : '') + '><span class="sw"></span>' + esc(CATS[k].label) + ' <small data-cnt="' + k + '"></small></label>').join('');
