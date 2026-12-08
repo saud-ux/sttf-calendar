@@ -112,6 +112,9 @@ main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:14px calc(12px + e
 .legend{display:flex;gap:6px;flex-wrap:wrap;font-size:12px}
 .legend{max-width:100%}
 .legend span{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,var(--card));border:1px solid color-mix(in srgb,var(--c) 45%,var(--line));color:var(--text);font-weight:600}
+.legend{flex-direction:column;align-items:flex-start;gap:6px}
+.legend .lg-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.legend .lg-h{font-size:12px;color:var(--muted);min-width:64px}
 .legend .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 10px}
 .legend[hidden]{display:none!important}
 
@@ -978,9 +981,11 @@ function renderTitle() {
   const pn = $('#periodNum'); pn.textContent = n; pn.hidden = !n;
 }
 
+/* علامة تميّز مواعيد البارالمبية في التقويم */
+const PARA_MARK = '♿ ';
 function evBar(e, k) {
   const c = ['ev']; if (k !== e.start) c.push('cs'); if (k !== e.end) c.push('ce');
-  return '<div class="' + c.join(' ') + '" data-id="' + esc(e.id) + '" data-date="' + k + '" style="--c:' + e.bg + ';--f:' + e.fg + '" title="' + esc(e.title) + '" role="button" tabindex="0">' + esc(e.title) + '</div>';
+  return '<div class="' + c.join(' ') + '" data-id="' + esc(e.id) + '" data-date="' + k + '" style="--c:' + e.bg + ';--f:' + e.fg + '" title="' + esc(e.title) + '" role="button" tabindex="0">' + (e.cat === 'para' ? PARA_MARK : '') + esc(e.title) + '</div>';
 }
 
 function renderMonth() {
@@ -1067,13 +1072,15 @@ function renderLegend() {
   else { const ms = yearMonths(); a = iso(ms[0].first); b = iso(ms[11].last); }
   const seen = new Map();
   getAllEvents().filter(e => e.start <= b && e.end >= a).sort((x, y) => x.start < y.start ? -1 : x.start > y.start ? 1 : 0).forEach(e => {
-    const t = typeOf(e), key = e.bg.toUpperCase();
-    const label = isHex(e.color) ? e.title : t ? (e.cat === 'para' ? 'بارالمبية: ' + t.label : t.label) : CATS[e.cat].label;
-    if (!seen.has(key)) seen.set(key, { bg: e.bg, fg: e.fg, labels: [] });
+    const t = typeOf(e), grp = (e.cat === 'sport' || e.cat === 'para') ? e.cat : 'other', key = grp + e.bg.toUpperCase();
+    const label = isHex(e.color) ? e.title : t ? t.label : CATS[e.cat].label;
+    if (!seen.has(key)) seen.set(key, { grp, bg: e.bg, fg: e.fg, labels: [] });
     const g = seen.get(key); if (!g.labels.includes(label)) g.labels.push(label);
   });
   box.hidden = !seen.size;
-  box.innerHTML = [...seen.values()].map(g => '<span style="--c:' + g.bg + ';--f:' + g.fg + '"><i class="dot" aria-hidden="true"></i>' + esc(g.labels.join(' / ')) + '</span>').join('');
+  const chip = g => '<span style="--c:' + g.bg + ';--f:' + g.fg + '"><i class="dot" aria-hidden="true"></i>' + esc(g.labels.join(' / ')) + '</span>';
+  const GRP = [['sport', 'رياضية'], ['para', PARA_MARK + 'بارالمبية'], ['other', 'أخرى']], all = [...seen.values()];
+  box.innerHTML = GRP.map(([k, name]) => { const gs = all.filter(g => g.grp === k); return gs.length ? '<div class="lg-row"><b class="lg-h">' + esc(name) + '</b>' + gs.map(chip).join('') + '</div>' : ''; }).join('');
 }
 function renderFilters() {
   $('#filters').innerHTML = CAT_KEYS.map(k => '<label class="fchip" style="--c:' + CATS[k].color + '"><input type="checkbox" data-cat="' + k + '"' + (PREFS.cats[k] ? ' checked' : '') + '><span class="sw"></span>' + esc(CATS[k].label) + ' <small data-cnt="' + k + '"></small></label>').join('');
