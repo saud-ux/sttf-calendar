@@ -658,6 +658,11 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 .aistop{margin-inline-start:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:8px;padding:3px 11px;font:600 12.5px var(--font);cursor:pointer}
 .aifs{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .aiw.new .airefs,.aiw.new .aisug{animation:aiFade .3s ease both;animation-delay:.22s}
+/* الجوال: خانات الكتابة 16px على الأقل عشان الآيفون ما يكبّر الصفحة لما تكتب (التكبير بالأصابع يبقى متاح) */
+@media (hover:none),(max-width:899px){
+  input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),select,textarea{font-size:16px!important}
+  #aiForm textarea{font-size:max(16px, calc(15px * var(--aifs,1)))!important}
+}
 @media print{#aiFab,#aiPanel{display:none!important}body.ai-open{padding-left:0}}
 </style>
 </head>
