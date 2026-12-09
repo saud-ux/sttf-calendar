@@ -508,12 +508,11 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .ps-foot{margin-top:10px;font-size:10.5px;color:#555;text-align:center}
 }
 /* ===== «المساعد» — نسخة الإدارة فقط ===== */
-#aiFab{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:1400;height:56px;padding:0 20px 0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#16313A,#1B8A4B);color:#fff;font:700 15px var(--font);display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 10px 26px rgba(22,49,58,.35);transition:transform .15s,box-shadow .15s}
+#aiFab{position:fixed;left:calc(16px + env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom));z-index:1400;height:56px;padding:0 20px 0 18px;border:0;border-radius:999px;background:linear-gradient(135deg,#16313A,#1B8A4B);color:#fff;font:700 15px var(--font);display:flex;align-items:center;gap:9px;cursor:pointer;box-shadow:0 10px 26px rgba(22,49,58,.35);transition:transform .2s,box-shadow .2s,opacity .2s}
 #aiFab:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(22,49,58,.42)}
 #aiFab:focus-visible{outline:3px solid #9BE3B8;outline-offset:3px}
 #aiFab svg{width:22px;height:22px;flex:none}
 #aiFab .dot{position:absolute;top:8px;left:12px;width:10px;height:10px;border-radius:50%;background:#FFD400;border:2px solid #16313A}
-body.ai-open #aiFab{display:none}
 #aiPanel{position:fixed;z-index:1500;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font-family:var(--font);inset:0}
 @media (min-width:900px){
   #aiPanel{inset:0 auto 0 0;width:410px;border-inline-start:1px solid var(--line);box-shadow:8px 0 30px rgba(16,40,48,.14)}
@@ -613,6 +612,36 @@ body.ai-open #aiFab{display:none}
 .aivo input{width:18px;height:18px;accent-color:#1B8A4B}
 .aiempty .mtip{display:inline-flex;align-items:center;gap:6px;margin-bottom:12px;padding:8px 14px;border-radius:999px;background:#E6F4EC;color:#1B6E3D;font-weight:700;font-size:13.5px}
 @media (prefers-color-scheme:dark){.aiempty .mtip{background:#173A28;color:#8FE0B0}}
+
+/* ===== حركات «المساعد» ===== */
+#aiPanel{transform:translateY(100%);opacity:0;transition:transform .34s cubic-bezier(.2,.8,.2,1),opacity .25s ease}
+#aiPanel.show{transform:none;opacity:1}
+@media (min-width:900px){#aiPanel{transform:translateX(-104%);opacity:1}#aiPanel.show{transform:none}}
+body.ai-anim{transition:padding-left .34s cubic-bezier(.2,.8,.2,1)}
+#aiFab{animation:aiPop .55s cubic-bezier(.3,1.45,.5,1) backwards}
+#aiFab .dot{animation:aiPop .4s cubic-bezier(.3,1.6,.5,1) both}
+body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
+@keyframes aiIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes aiFade{from{opacity:0}to{opacity:1}}
+@keyframes aiPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+@keyframes aiDrop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes aiFlash{0%{box-shadow:0 0 0 0 rgba(27,138,75,.55)}100%{box-shadow:0 0 0 14px rgba(27,138,75,0)}}
+@keyframes aiGhost{50%{opacity:.5}}
+.aiw.new{animation:aiIn .34s cubic-bezier(.2,.8,.2,1) both}
+.aiw.new .aic{animation:aiIn .36s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(140ms + var(--i,0) * 90ms)}
+.aiw.new .aiall,.aiw.new .aimeta{animation:aiFade .3s ease both;animation-delay:calc(180ms + var(--n,0) * 90ms)}
+.aic.flash{animation:aiFlash .9s ease-out}
+.aic.flash .st{animation:aiIn .3s ease both}
+.aiempty .big{animation:aiPop .5s cubic-bezier(.3,1.45,.5,1) both}
+.aiempty b,.aiempty .mtip,.aiempty p{animation:aiIn .4s ease both}
+.aiempty b{animation-delay:.08s}.aiempty .mtip{animation-delay:.14s}.aiempty p{animation-delay:.2s}
+.aiempty .aichips button{animation:aiIn .35s ease both;animation-delay:calc(.26s + var(--i,0) * 60ms)}
+.aichips button,.aispk,.aic .acts button,.aiall button,#aiModel button{transition:background-color .18s,border-color .18s,color .18s,transform .12s}
+.aichips button:active,.aispk:active,.aic .acts button:active,.aiall button:active,#aiForm .ib:active{transform:scale(.95)}
+#aiModel,#aiListen,#aiImgPrev{animation:aiDrop .22s ease both}
+#aiForm .send,#aiForm .mic{animation:aiPop .22s ease both;transition:background-color .2s}
+.ev.ghost{animation:aiGhost 1.6s ease-in-out infinite}
+.ev.gold{transition:opacity .3s}
 @media print{#aiFab,#aiPanel{display:none!important}body.ai-open{padding-left:0}}
 </style>
 </head>
@@ -1883,7 +1912,7 @@ if (SHARED && ADMIN) (function () {
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
-  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false };
+  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0 };
   const save = () => {
     const msgs = C.msgs.slice(-60);
     if (!LS.set('sttf.chat', { msgs })) LS.set('sttf.chat', { msgs: msgs.map(m => Object.assign({}, m, { thumb: '' })) });
@@ -1893,6 +1922,7 @@ if (SHARED && ADMIN) (function () {
   const fab = document.createElement('button');
   fab.id = 'aiFab'; fab.type = 'button'; fab.setAttribute('aria-label', 'افتح المساعد');
   fab.innerHTML = ICON_CHAT + '<span>المساعد</span>';
+  fab.style.animationDelay = document.body.classList.contains('intro') ? '2.7s' : '.3s';
   document.body.append(fab);
   const P = document.createElement('section');
   P.id = 'aiPanel'; P.hidden = true; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'المساعد');
@@ -1913,19 +1943,21 @@ if (SHARED && ADMIN) (function () {
   const M = $('#aiMsgs'), TA = $('#aiText');
 
   function openPanel() {
-    C.open = true; P.hidden = false; document.body.classList.add('ai-open'); unlockTTS(); setMic();
+    clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false;
+    void P.offsetWidth; document.body.classList.add('ai-anim', 'ai-open'); P.classList.add('show'); unlockTTS(); setMic();
     drawMsgs(); scrollEnd();
     if (!C.model) loadModel();
     if (matchMedia('(min-width:900px)').matches) setTimeout(() => TA.focus(), 50);
   }
-  function closePanel() { if (V.on && V.rec) { try { V.rec.abort(); } catch (e) {} } stopSpeak(); C.open = false; P.hidden = true; document.body.classList.remove('ai-open'); fab.focus(); }
+  function closePanel() { if (V.on && V.rec) { try { V.rec.abort(); } catch (e) {} } stopSpeak(); C.open = false; P.classList.remove('show'); document.body.classList.remove('ai-open'); fab.focus();
+    clearTimeout(C.hideT); C.hideT = setTimeout(() => { if (!C.open) P.hidden = true; }, REDUCED ? 0 : 360); }
   fab.addEventListener('click', openPanel);
   $('#aiClose').addEventListener('click', closePanel);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && C.open && !document.querySelector('dialog[open]')) closePanel(); });
   $('#aiNew').addEventListener('click', async () => {
     if (C.busy) return;
     if (C.msgs.length && !(await ask('تبدأ محادثة جديدة؟ المحادثة الحالية بتنمسح من هذا الجهاز (التعديلات المطبّقة تبقى).', 'محادثة جديدة'))) return;
-    stopSpeak(); C.msgs = []; C.img = null; drawImg(); setMic(); save(); refreshGhosts(); drawMsgs(); TA.focus();
+    stopSpeak(); C.msgs = []; C.seen = 0; C.img = null; drawImg(); setMic(); save(); refreshGhosts(); drawMsgs(); TA.focus();
   });
 
   /* ===== النموذج ===== */
@@ -2078,7 +2110,7 @@ if (SHARED && ADMIN) (function () {
     const ch = C.msgs[mi].changes[ci], st = ch._st || 'pending';
     const r = st === 'pending' ? resolve(ch) : (ch._snap || resolve(ch));
     const title = ch.action === 'add' ? (r.next ? r.next.title : clean(ch.title)) : (r.cur ? r.cur.title : (ch._title || clean(ch.title) || 'موعد غير معروف'));
-    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span></div>';
+    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + (C.flash.has(mi + ':' + ci) ? ' flash' : '') + '" style="--i:' + ci + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span></div>';
     if (r.bad) return h + (st === 'pending' ? '<div class="warn">ما ينفع يتطبّق: ' + esc(r.bad) + '</div>' : '<div class="st no">' + (st === 'skipped' ? '✕ ألغيته' : '—') + '</div>') + '</div>';
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
     if (st === 'pending') {
@@ -2122,7 +2154,7 @@ if (SHARED && ADMIN) (function () {
         const i = USER.findIndex(x => x.id === ch.id), prev = Object.assign({}, USER[i]);
         ch._title = prev.title; USER.splice(i, 1); dels.push(ch.id); ch._undo = { kind: 'delete', prev, pos: i };
       }
-      ch._st = 'applied'; undos.push({ mi, ci });
+      ch._st = 'applied'; undos.push({ mi, ci }); C.flash.add(mi + ':' + ci);
     });
     if (!undos.length) return;
     if (ups.length) persist(ups);
@@ -2140,7 +2172,7 @@ if (SHARED && ADMIN) (function () {
       if (u.kind === 'add') { USER = USER.filter(x => x.id !== u.id); persistDel(u.id); }
       else if (u.kind === 'update') { const i = USER.findIndex(x => x.id === u.prev.id); if (i >= 0) USER[i] = u.prev; else USER.push(u.prev); ups.push(u.prev); }
       else if (!USER.some(x => x.id === u.prev.id)) { USER.splice(Math.max(0, Math.min(u.pos, USER.length)), 0, u.prev); ups.push(u.prev); }
-      ch._st = 'undone'; delete ch._undo; n++;
+      ch._st = 'undone'; delete ch._undo; n++; C.flash.add(mi + ':' + ci);
     });
     if (!n) return;
     if (ups.length) persist(ups);
@@ -2152,12 +2184,12 @@ if (SHARED && ADMIN) (function () {
     const chip = e.target.closest('.aichips button');
     if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.textContent; send(); } return; }
     const all = e.target.closest('[data-all]');
-    if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply') applyChanges(chs.map((c, ci) => ({ mi, ci }))); else { chs.forEach(c => { if ((c._st || 'pending') === 'pending') c._st = 'skipped'; }); save(); refreshGhosts(); drawMsgs(false); } return; }
+    if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply') applyChanges(chs.map((c, ci) => ({ mi, ci }))); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
     const card = b.closest('.aic'), mi = +card.dataset.mi, ci = +card.dataset.ci, ch = C.msgs[mi].changes[ci];
     if (b.dataset.act === 'apply') applyChanges([{ mi, ci }]);
     else if (b.dataset.act === 'undo') undo([{ mi, ci }]);
-    else { ch._st = 'skipped'; save(); refreshGhosts(); drawMsgs(false); }
+    else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
   /* ===== الرسائل ===== */
@@ -2167,25 +2199,28 @@ if (SHARED && ADMIN) (function () {
     const keep = stick === false ? M.scrollTop : null;
     if (!C.msgs.length && !C.busy) {
       M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
-        CHIPS.map(c => '<button type="button"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
+        CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
       return;
     }
-    let h = '';
+    let h = '', fresh = false;
     C.msgs.forEach((m, mi) => {
+      const nw = mi >= C.seen ? ' new' : ''; if (nw) fresh = true;
       if (m.role === 'user') {
-        h += '<div class="aiw u"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">🖼️ صورة مرفقة</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
+        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">🖼️ صورة مرفقة</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
         return;
       }
-      h += '<div class="aiw a"><div class="aib' + (m.err ? ' err' : '') + '">' + fmtText(m.text || '') + '</div>';
       const chs = m.changes || [];
+      h += '<div class="aiw a' + nw + '" style="--n:' + chs.length + '"><div class="aib' + (m.err ? ' err' : '') + '">' + fmtText(m.text || '') + '</div>';
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       const pend = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad).length;
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button><button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
       h += '<div class="aimeta"><span class="aitime">' + hhmm(m.at) + (m.model && MODEL_NAMES[m.model] ? ' · ' + MODEL_NAMES[m.model] : '') + '</span>' + (TTS ? '<button type="button" class="aispk" data-mi="' + mi + '">🔊 استمع</button>' : '') + '</div></div>';
     });
-    if (C.busy) h += '<div class="aiw a"><div class="aib"><span class="aithink"><i></i><i></i><i></i> يفكر…</span></div></div>';
-    M.innerHTML = h; markSpeak();
-    if (keep != null) M.scrollTop = keep; else scrollEnd();
+    if (C.busy) h += '<div class="aiw a new"><div class="aib"><span class="aithink"><i></i><i></i><i></i> يفكر…</span></div></div>';
+    M.innerHTML = h; markSpeak(); C.seen = C.msgs.length; C.flash.clear();
+    if (keep != null) M.scrollTop = keep;
+    else if ((fresh || C.busy) && !REDUCED && M.scrollTo) M.scrollTo({ top: M.scrollHeight, behavior: 'smooth' });
+    else scrollEnd();
   }
   const scrollEnd = () => { M.scrollTop = M.scrollHeight; };
 
