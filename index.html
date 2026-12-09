@@ -616,6 +616,16 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 #aiListen .lb .go svg{width:20px;height:20px}
 #aiListen .lb .x{flex:1}
 #aiListen small{text-align:center;color:var(--muted);font-size:12px}
+#aiReview{display:flex;flex-direction:column;gap:8px;margin-top:8px;animation:aiDrop .22s ease both}
+#aiReview .rh{text-align:center;font-weight:700;font-size:calc(14px * var(--aifs,1));color:#1B6E3D}
+#aiReview .rb{display:flex;gap:8px}
+#aiReview button{flex:1;height:50px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 calc(14.5px * var(--aifs,1)) var(--font);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s;padding:0 6px}
+#aiReview button:active{transform:scale(.97)}
+#aiReview .go{flex:none;height:56px;background:#1B8A4B;border-color:#1B8A4B;color:#fff;font-size:calc(17px * var(--aifs,1))}
+#aiReview .go svg{width:20px;height:20px}
+#aiForm.rev .row{border:2px solid #1B8A4B;background:#F3FBF6}
+#aiForm.rev textarea{font-size:calc(17px * var(--aifs,1))!important;line-height:1.7}
+@media (prefers-color-scheme:dark){#aiReview .rh{color:#8FE0B0}#aiForm.rev .row{background:#14301F}}
 #aiListen small.warn{color:#8A6100;font-weight:700;font-size:13px}
 @media (prefers-color-scheme:dark){#aiListen small.warn{color:#FFE08A}}
 .aimeta{display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -2003,7 +2013,10 @@ if (SHARED && ADMIN) (function () {
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div>' +
     '<div id="aiListen" hidden><div class="lh"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>أسمعك… تكلّم براحتك</span><b id="aiTimer">0:00</b></div>' +
     '<div class="lb"><button type="button" class="x" id="aiLCancel">✕ إلغاء</button><button type="button" class="go" id="aiLSend">إرسال ' + ICON_SEND + '</button></div>' +
-    '<small>ولو تبي تعدّل الكلام، اضغط على المربع</small></div></form>';
+    '<small>ولو تبي تعدّل الكلام، اضغط على المربع</small></div>' +
+    '<div id="aiReview" hidden><div class="rh">✏️ هذا اللي فهمته — راجعه قبل ما ترسله</div>' +
+    '<button type="button" class="go" id="aiRSend">أرسل ' + ICON_SEND + '</button>' +
+    '<div class="rb"><button type="button" id="aiRMore">🎤 كمّل كلام</button><button type="button" id="aiREdit">⌨️ عدّل بالكتابة</button><button type="button" id="aiRClear">🗑️ امسح</button></div></div></form>';
   document.body.append(P);
   const M = $('#aiMsgs'), TA = $('#aiText');
   P.style.setProperty('--aifs', C.fs);
@@ -2030,6 +2043,7 @@ if (SHARED && ADMIN) (function () {
   function drawModel() {
     const box = $('#aiModel');
     box.innerHTML = '<span>النموذج:</span>' + Object.keys(MODEL_NAMES).map(k => '<button type="button" data-m="' + k + '"' + (k === C.model ? ' class="on"' : '') + '>' + MODEL_NAMES[k] + '</button>').join('') + '<small>' + MODEL_HINT + '</small>' + (TTS ? '<label class="aivo"><input type="checkbox" id="aiAuto"' + (V.auto ? ' checked' : '') + '> اقرأ كل الردود بصوت (ولو تكلّمت بالمايك يرد عليك بصوت تلقائياً)</label>' : '') +
+      (SR ? '<label class="aivo"><input type="checkbox" id="aiRevOpt"' + (V.revOn ? ' checked' : '') + '> بعد ما أتكلم، خلّني أراجع الكلام وأعدّله قبل ما يرسل</label>' : '') +
       (TTS ? '<div class="aifs"><span>سرعة القراءة:</span>' + RATES.map(x => '<button type="button" data-rate="' + x[0] + '"' + (x[0] === V.rate ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
         (V.list.length > 1 ? '<div class="aifs"><span>الصوت:</span><select id="aiVoice">' + V.list.map(v => '<option' + (V.voice && v.name === V.voice.name ? ' selected' : '') + '>' + esc(v.name) + '</option>').join('') + '</select></div>' : '') +
         '<div class="aifs"><button type="button" id="aiVTest">🔊 جرّب الصوت</button></div>' : '') +
@@ -2109,7 +2123,8 @@ if (SHARED && ADMIN) (function () {
   }
   async function loadModel() { try { const j = await api({ action: 'get_model' }); if (MODEL_NAMES[j.model]) { C.model = j.model; drawModel(); } } catch (e) {} }
   $('#aiGear').addEventListener('click', () => { const b = $('#aiModel'); b.hidden = !b.hidden; drawModel(); });
-  $('#aiModel').addEventListener('change', e => { if (e.target.id === 'aiVoice') { LS.set('sttf.chat.vname', e.target.value); pickVoice(); unlockTTS(); speak('هلا، هذا صوتي الجديد.', -2); return; } if (e.target.id === 'aiAuto') { V.auto = e.target.checked; LS.set('sttf.chat.voice', V.auto); if (V.auto) unlockTTS(); } });
+  $('#aiModel').addEventListener('change', e => { if (e.target.id === 'aiVoice') { LS.set('sttf.chat.vname', e.target.value); pickVoice(); unlockTTS(); speak('هلا، هذا صوتي الجديد.', -2); return; } if (e.target.id === 'aiAuto') { V.auto = e.target.checked; LS.set('sttf.chat.voice', V.auto); if (V.auto) unlockTTS(); }
+    if (e.target.id === 'aiRevOpt') { V.revOn = e.target.checked; LS.set('sttf.chat.review', V.revOn); if (V.on) setGoLabel(); } });
   $('#aiModel').addEventListener('click', async e => {
     const rb = e.target.closest('button[data-rate]');
     if (rb) { V.rate = +rb.dataset.rate; LS.set('sttf.chat.rate', V.rate); drawModel(); unlockTTS(); speak('هذي سرعة القراءة.', -2); return; }
@@ -2449,7 +2464,7 @@ if (SHARED && ADMIN) (function () {
   }
 
   async function send(voice) {
-    voice = voice === true;
+    voice = voice === true || V.rev; V.rev = false;
     const text = TA.value.trim(), img = C.img;
     stopSpeak();
     if (C.busy || (!text && !img)) return;
@@ -2492,7 +2507,7 @@ if (SHARED && ADMIN) (function () {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
   const TTS = (window.speechSynthesis && window.SpeechSynthesisUtterance) ? window.speechSynthesis : null;
   const RATES = [[0.75, 'بطيئة'], [0.92, 'عادية'], [1.1, 'سريعة']];
-  const V = { rec: null, on: false, err: '', auto: !!LS.get('sttf.chat.voice', false), speaking: -1, voice: null, list: [], unlocked: false,
+  const V = { rec: null, on: false, err: '', auto: !!LS.get('sttf.chat.voice', false), speaking: -1, voice: null, list: [], unlocked: false, revOn: LS.get('sttf.chat.review', true) !== false, rev: false,
     rate: RATES.some(r => r[0] === LS.get('sttf.chat.rate', 0.92)) ? LS.get('sttf.chat.rate', 0.92) : 0.92 };
   /* نختار أوضح صوت عربي في الجهاز (أو اللي اختاره المشرف) */
   function pickVoice() {
@@ -2565,9 +2580,12 @@ if (SHARED && ADMIN) (function () {
   function setMic() {
     const mic = $('#aiMic'), snd = $('#aiSend');
     const empty = !TA.value.trim() && !C.img;
-    $('#aiAttach').hidden = V.on;
-    mic.hidden = !SR || V.on;
-    snd.hidden = V.on || (!!SR && empty);
+    if (V.rev && !TA.value.trim()) V.rev = false;
+    const rv = V.rev && !V.on && !C.busy;
+    $('#aiReview').hidden = !rv; $('#aiForm').classList.toggle('rev', rv);
+    $('#aiAttach').hidden = V.on || rv;
+    mic.hidden = !SR || V.on || rv;
+    snd.hidden = V.on || rv || (!!SR && empty);
     mic.innerHTML = ICON_MIC;
     mic.setAttribute('aria-label', 'اضغط وتكلّم'); mic.title = 'اضغط وتكلّم';
     $('#aiListen').hidden = !V.on;
@@ -2609,20 +2627,21 @@ if (SHARED && ADMIN) (function () {
     if (!SR || C.busy || V.on) return;
     stopSpeak();
     Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', heard: false, err: '', end: 'keep', t0: Date.now(), tipShown: false, soft: false });
-    const go = $('#aiLSend'); go.disabled = false; go.innerHTML = 'إرسال ' + ICON_SEND;
-    const tip = $('#aiListen small'); tip.textContent = 'ولو تبي تعدّل الكلام، اضغط على المربع'; tip.classList.remove('warn');
+    V.rev = false; setGoLabel();
+    const tip = $('#aiListen small'); tip.textContent = V.revOn ? 'لما تخلص اضغط «خلصت» وتقدر تراجع كلامك قبل الإرسال' : 'ولو تبي تعدّل الكلام، اضغط على المربع'; tip.classList.remove('warn');
     clearInterval(V.tick); V.tick = setInterval(tickTimer, 500); tickTimer();
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
     setMic(); startRec(false);
   }
-  /* mode: send = أرسل، cancel = امسح اللي انقال، keep/edit = خلّ الكلام في المربع */
+  function setGoLabel() { const go = $('#aiLSend'); go.disabled = false; go.innerHTML = V.revOn ? '✓ خلصت' : 'إرسال ' + ICON_SEND; }
+  /* mode: send = أرسل، review = راجعه قبل الإرسال، cancel = امسح اللي انقال، keep/edit = خلّ الكلام في المربع */
   function stopListening(mode) {
     if (!V.on) return;
     V.want = false; V.end = mode || 'keep';
     const rec = V.rec;
     if (!rec) { finishListening(); return; }
     /* الجوال ياخذ ثانية أو ثنتين يكمّل تحويل آخر كلمة: ننتظره */
-    if (mode === 'send') { const go = $('#aiLSend'); go.disabled = true; go.textContent = 'لحظة…'; }
+    if (mode === 'send' || mode === 'review') { const go = $('#aiLSend'); go.disabled = true; go.textContent = 'لحظة…'; }
     try { mode === 'cancel' ? rec.abort() : rec.stop(); } catch (e) { V.rec = null; finishListening(); return; }
     setTimeout(() => { if (V.on && V.rec === rec) { V.done = join(V.done, V.sess); V.sess = ''; V.rec = null; finishListening(); } }, mode === 'cancel' ? 800 : 5000);
   }
@@ -2641,12 +2660,27 @@ if (SHARED && ADMIN) (function () {
       else if (err === 'language-not-supported') toast('الجوال ما يدعم التحدث بالعربي هنا — استخدم مايك الكيبورد');
       else if (V.soft && mode !== 'send') toast(text ? 'وقف الاستماع — اضغط «إرسال» أو كمّل بالمايك' : 'وقف الاستماع — اضغط المايك وتكلّم');
     }
-    autoSize(); setMic();
+    autoSize();
+    const said = join(V.done, V.sess);
+    if (mode === 'review' && !err) {
+      /* «أرسل» بالصوت بعد المراجعة = أرسل اللي قبلها */
+      if (V.base && /^(ارسل|ارسلها|ارسله|ابعث|ابعثها|ابعثه|ارسل الرساله|ايه ارسل|تمام ارسل)$/.test(normAr(said))) { TA.value = V.base; autoSize(); V.rev = true; setMic(); send(true); return; }
+      /* «طبّق» و«إلغاء» و«تراجع» و«عيد» تنفّذ على طول بدون مراجعة */
+      if (!V.base && said && quickCommand(said, true)) { TA.value = ''; autoSize(); setMic(); return; }
+      if (TA.value.trim()) { V.rev = true; setMic(); if (navigator.vibrate) try { navigator.vibrate([10, 60, 10]); } catch (e) {} return; }
+      setMic(); if (!said) toast('ما وصلني كلامك — قرّب الجوال وجرّب مرة ثانية، أو استخدم مايك الكيبورد 🎤', null, 8000); return;
+    }
+    if ((mode === 'keep' || mode === 'edit') && V.revOn && TA.value.trim() && said) V.rev = true;
+    setMic();
     if (mode === 'send') { if (TA.value.trim()) send(V.heard); else if (!err) toast('ما وصلني كلامك — قرّب الجوال وجرّب مرة ثانية، أو استخدم مايك الكيبورد 🎤', null, 8000); }
     else if (mode === 'edit') { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} }
   }
   $('#aiMic').addEventListener('click', startListening);
-  $('#aiLSend').addEventListener('click', () => stopListening('send'));
+  $('#aiLSend').addEventListener('click', () => stopListening(V.revOn ? 'review' : 'send'));
+  $('#aiRSend').addEventListener('click', () => { if (TA.value.trim()) send(true); });
+  $('#aiRMore').addEventListener('click', () => { V.rev = false; startListening(); });
+  $('#aiREdit').addEventListener('click', () => { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} });
+  $('#aiRClear').addEventListener('click', () => { TA.value = ''; V.rev = false; autoSize(); setMic(); toast('مسحته — اضغط المايك وتكلّم من جديد'); });
   $('#aiLCancel').addEventListener('click', () => stopListening('cancel'));
   TA.addEventListener('pointerdown', () => { if (V.on) stopListening('edit'); });
   TA.addEventListener('input', setMic);
