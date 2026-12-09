@@ -537,7 +537,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aiw{display:flex;flex-direction:column;gap:8px;max-width:92%}
 .aiw.u{align-self:flex-start;align-items:flex-start}
 .aiw.a{align-self:flex-end;align-items:stretch;max-width:96%}
-.aib{padding:10px 13px;border-radius:16px;font-size:14.5px;line-height:1.75;white-space:normal;word-wrap:break-word;overflow-wrap:anywhere}
+.aib{padding:10px 13px;border-radius:16px;font-size:calc(14.5px * var(--aifs,1));line-height:1.75;white-space:normal;word-wrap:break-word;overflow-wrap:anywhere}
 .aiw.u .aib{background:#16313A;color:#fff;border-start-start-radius:6px}
 .aiw.a .aib{background:var(--card);border:1px solid var(--line);border-start-end-radius:6px}
 .aiw.a .aib.err{border-color:#E8A0A0;background:#FFF4F4;color:#8A1C1C}
@@ -549,12 +549,12 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aithink i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;animation:aidot 1.2s infinite ease-in-out}
 .aithink i:nth-child(2){animation-delay:.15s}.aithink i:nth-child(3){animation-delay:.3s}
 @keyframes aidot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
-.aic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow);font-size:13.5px}
+.aic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow);font-size:calc(13.5px * var(--aifs,1))}
 .aic.done{opacity:.8}
 .aic .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .aic .bdg{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;color:#fff;background:#2F6FDD;flex:none}
 .aic .bdg.add{background:#1B8A4B}.aic .bdg.del{background:#C92A2A}.aic .bdg.mv{background:#B7791F}
-.aic .ttl{font-weight:700;font-size:14px;line-height:1.5;min-width:0}
+.aic .ttl{font-weight:700;font-size:calc(14px * var(--aifs,1));line-height:1.5;min-width:0}
 .aic .rows{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:6px 0 2px}
 .aic .rows .k{color:var(--muted);white-space:nowrap}
 .aic .rows .v{min-width:0}
@@ -580,7 +580,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aiempty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
 .aiempty p{margin:0 0 14px;font-size:13.5px;line-height:1.7}
 .aichips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.aichips button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 13px;font:600 13px var(--font);cursor:pointer}
+.aichips button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 13px;font:600 calc(13px * var(--aifs,1)) var(--font);cursor:pointer}
 .aichips button:hover{border-color:var(--green)}
 #aiForm{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
 #aiImgPrev{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
@@ -588,7 +588,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 #aiImgPrev button{border:0;background:var(--soft);color:var(--text);border-radius:8px;padding:4px 9px;cursor:pointer;font:600 12px var(--font)}
 #aiForm .row{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:24px;padding:5px}
 #aiForm .row:focus-within{border-color:var(--green)}
-#aiForm textarea{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:15px/1.6 var(--font);resize:none;padding:7px 4px;max-height:140px;outline:none}
+#aiForm textarea{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:calc(15px * var(--aifs,1))/1.6 var(--font);resize:none;padding:7px 4px;max-height:140px;outline:none}
 #aiForm .ib{width:38px;height:38px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;background:transparent;color:var(--muted)}
 #aiForm .ib:hover{background:var(--soft)}
 #aiForm .ib svg{width:21px;height:21px}
@@ -642,6 +642,22 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 #aiForm .send,#aiForm .mic{animation:aiPop .22s ease both;transition:background-color .2s}
 .ev.ghost{animation:aiGhost 1.6s ease-in-out infinite}
 .ev.gold{transition:opacity .3s}
+
+/* ===== المساعد: أزرار المواعيد والاقتراحات وحجم الخط ===== */
+.airefs{display:flex;flex-direction:column;gap:6px}
+.airef{display:flex;align-items:center;gap:9px;width:100%;text-align:start;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:9px 11px;font:600 calc(13.5px * var(--aifs,1)) var(--font);cursor:pointer;transition:border-color .18s,transform .12s}
+.airef:hover{border-color:var(--c)}
+.airef:active{transform:scale(.98)}
+.airef .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.airef .t{flex:1;min-width:0;line-height:1.5}
+.airef .d{color:var(--muted);font-size:.9em;flex:none}
+.aisug{display:flex;flex-wrap:wrap;gap:6px}
+.aisug button{border:1px solid #BFE3CD;background:#EEF8F2;color:#1B6E3D;border-radius:999px;padding:8px 14px;font:700 calc(13px * var(--aifs,1)) var(--font);cursor:pointer;transition:transform .12s}
+.aisug button:active{transform:scale(.95)}
+@media (prefers-color-scheme:dark){.aisug button{background:#173A28;color:#8FE0B0;border-color:#24543A}}
+.aistop{margin-inline-start:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);border-radius:8px;padding:3px 11px;font:600 12.5px var(--font);cursor:pointer}
+.aifs{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.aiw.new .airefs,.aiw.new .aisug{animation:aiFade .3s ease both;animation-delay:.22s}
 @media print{#aiFab,#aiPanel{display:none!important}body.ai-open{padding-left:0}}
 </style>
 </head>
@@ -1301,6 +1317,7 @@ function openDetails(id) {
   if (!e.builtin && CAN_EDIT) {
     btn('✏️ تعديل', 'primary', () => { closeDlg($('#dlgDetails')); openEdit(e.id); });
   }
+  if (window.__aiAsk) btn('✨ اسأل المساعد', '', () => window.__aiAsk(e));
   if (e.moved) btn('↩️ استرجاع التاريخ الأصلي', '', () => { delete OVER[e.id]; LS.set('sttf.over', OVER); closeDlg($('#dlgDetails')); render(); toast('تم استرجاع التاريخ الأصلي'); });
   const sp = document.createElement('span'); sp.className = 'sp'; f.append(sp);
   if (!e.builtin && CAN_EDIT) btn('🗑️ حذف', 'danger', () => deleteEvent(e.id));
@@ -1908,11 +1925,12 @@ if (SHARED && ADMIN) (function () {
   const ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+  const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
   const CHIPS = ['وش البطولات الجاية؟', 'أضف مواعيد من صورة', 'وش المواعيد اللي في إجازة؟', 'أجّل موعد أسبوع'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
-  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0 };
+  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0, fs: [1, 1.15, 1.3].includes(LS.get('sttf.chat.fs', 1)) ? LS.get('sttf.chat.fs', 1) : 1, ctl: null, lastImg: null, thinkN: 0, thinkT: 0 };
   const save = () => {
     const msgs = C.msgs.slice(-60);
     if (!LS.set('sttf.chat', { msgs })) LS.set('sttf.chat', { msgs: msgs.map(m => Object.assign({}, m, { thumb: '' })) });
@@ -1928,7 +1946,7 @@ if (SHARED && ADMIN) (function () {
   P.id = 'aiPanel'; P.hidden = true; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'المساعد');
   P.innerHTML =
     '<div class="aih"><span class="av">' + ICON_SPARK + '</span><div class="tt"><b>المساعد</b><small id="aiSub">ما يغيّر شي إلا بعد موافقتك</small></div>' +
-    '<button type="button" id="aiGear" aria-label="اختيار النموذج" title="اختيار النموذج">' + ICON_GEAR + '</button>' +
+    '<button type="button" id="aiGear" aria-label="الإعدادات: النموذج وحجم الخط والصوت" title="الإعدادات">' + ICON_GEAR + '</button>' +
     '<button type="button" id="aiNew" title="محادثة جديدة">' + ICON_NEW + '<span>محادثة جديدة</span></button>' +
     '<button type="button" id="aiClose" aria-label="إغلاق" title="إغلاق">' + ICON_X + '</button></div>' +
     '<div id="aiModel" hidden></div>' +
@@ -1941,6 +1959,7 @@ if (SHARED && ADMIN) (function () {
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div></form>';
   document.body.append(P);
   const M = $('#aiMsgs'), TA = $('#aiText');
+  P.style.setProperty('--aifs', C.fs);
 
   function openPanel() {
     clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false;
@@ -1963,11 +1982,13 @@ if (SHARED && ADMIN) (function () {
   /* ===== النموذج ===== */
   function drawModel() {
     const box = $('#aiModel');
-    box.innerHTML = '<span>النموذج:</span>' + Object.keys(MODEL_NAMES).map(k => '<button type="button" data-m="' + k + '"' + (k === C.model ? ' class="on"' : '') + '>' + MODEL_NAMES[k] + '</button>').join('') + '<small>' + MODEL_HINT + '</small>' + (TTS ? '<label class="aivo"><input type="checkbox" id="aiAuto"' + (V.auto ? ' checked' : '') + '> اقرأ كل الردود بصوت (ولو تكلّمت بالمايك يرد عليك بصوت تلقائياً)</label>' : '');
+    box.innerHTML = '<span>النموذج:</span>' + Object.keys(MODEL_NAMES).map(k => '<button type="button" data-m="' + k + '"' + (k === C.model ? ' class="on"' : '') + '>' + MODEL_NAMES[k] + '</button>').join('') + '<small>' + MODEL_HINT + '</small>' + (TTS ? '<label class="aivo"><input type="checkbox" id="aiAuto"' + (V.auto ? ' checked' : '') + '> اقرأ كل الردود بصوت (ولو تكلّمت بالمايك يرد عليك بصوت تلقائياً)</label>' : '') +
+      '<div class="aifs"><span>حجم الخط:</span>' + [[1, 'عادي'], [1.15, 'كبير'], [1.3, 'أكبر']].map(x => '<button type="button" data-fs="' + x[0] + '"' + (x[0] === C.fs ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
     $('#aiSub').textContent = 'ما يغيّر شي إلا بعد موافقتك' + (C.model ? ' · ' + MODEL_NAMES[C.model] : '');
   }
-  async function api(body, timeout) {
+  async function api(body, timeout, ext) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), timeout || 20000);
+    if (ext) ext.signal.addEventListener('abort', () => ctl.abort());
     try {
       const r = await fetch(URL_CHAT, { method: 'POST', headers: Object.assign({ 'x-admin-key': LS.get('sttf.adminkey', '') }, API.h), body: JSON.stringify(body), signal: ctl.signal });
       let j = null; try { j = await r.json(); } catch (e) {}
@@ -1975,6 +1996,7 @@ if (SHARED && ADMIN) (function () {
       if (!r.ok) throw new Error((j && j.error) || 'تعذّر الاتصال بالمساعد (' + r.status + ')');
       return j || {};
     } catch (e) {
+      if (e.name === 'AbortError' && ext && ext.signal.aborted) throw new Error('__stopped');
       if (e.name === 'AbortError') throw new Error('طوّل الرد — تأكد من الاتصال وحاول مرة ثانية');
       if (e instanceof TypeError) throw new Error('تعذّر الاتصال — تأكد من الإنترنت');
       throw e;
@@ -1984,6 +2006,8 @@ if (SHARED && ADMIN) (function () {
   $('#aiGear').addEventListener('click', () => { const b = $('#aiModel'); b.hidden = !b.hidden; drawModel(); });
   $('#aiModel').addEventListener('change', e => { if (e.target.id === 'aiAuto') { V.auto = e.target.checked; LS.set('sttf.chat.voice', V.auto); if (V.auto) unlockTTS(); } });
   $('#aiModel').addEventListener('click', async e => {
+    const fsb = e.target.closest('button[data-fs]');
+    if (fsb) { C.fs = +fsb.dataset.fs; LS.set('sttf.chat.fs', C.fs); P.style.setProperty('--aifs', C.fs); drawModel(); return; }
     const b = e.target.closest('button[data-m]'); if (!b || b.dataset.m === C.model) return;
     const prev = C.model; C.model = b.dataset.m; drawModel();
     try { await api({ action: 'set_model', model: C.model }); toast('صار المساعد يستخدم ' + MODEL_NAMES[C.model]); }
@@ -2179,6 +2203,10 @@ if (SHARED && ADMIN) (function () {
     save(); refreshGhosts(); drawMsgs(false); toast(n === 1 ? 'تم التراجع' : 'تم التراجع عن ' + n + ' تعديلات');
   }
   M.addEventListener('click', e => {
+    if (e.target.closest('.aistop')) { if (C.ctl) C.ctl.abort(); return; }
+    const ref = e.target.closest('[data-ref]'); if (ref) { goRef(ref.dataset.ref); return; }
+    const sug = e.target.closest('[data-sug]'); if (sug) { if (!C.busy) { TA.value = sug.textContent; send(); } return; }
+    const rt = e.target.closest('[data-retry]'); if (rt) { retry(+rt.dataset.retry); return; }
     const spk = e.target.closest('.aispk');
     if (spk) { const mi = +spk.dataset.mi; if (V.speaking === mi) stopSpeak(); else { unlockTTS(); speak(spokenFor(C.msgs[mi]), mi); } return; }
     const chip = e.target.closest('.aichips button');
@@ -2192,6 +2220,20 @@ if (SHARED && ADMIN) (function () {
     else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
+  /* يفتح الموعد في التقويم (وعلى الجوال يسكّر اللوحة عشان يبان) */
+  function goRef(id) {
+    const ev = findEvent(id); if (!ev) { toast('ما لقيت الموعد — يمكن انحذف'); return; }
+    if (!matchMedia('(min-width:900px)').matches) closePanel();
+    S.view = 'month'; S.anchor = parse(ev.start); ANIM = 'anim-fade'; render(); openDetails(id);
+  }
+  function retry(mi) {
+    if (C.busy) return;
+    const u = C.msgs[mi - 1]; if (!u || u.role !== 'user') return;
+    if (!u.text && !(u.img && C.lastImg)) { toast('أرفق الصورة مرة ثانية وأرسلها'); return; }
+    C.msgs.splice(mi - 1, 2); C.seen = Math.min(C.seen, C.msgs.length);
+    TA.value = u.text || ''; C.img = u.img ? C.lastImg : null; drawImg();
+    send(!!u.voice);
+  }
   /* ===== الرسائل ===== */
   const fmtText = t => esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
   const hhmm = ts => { try { return new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }).format(new Date(ts)); } catch (e) { return ''; } };
@@ -2214,9 +2256,14 @@ if (SHARED && ADMIN) (function () {
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       const pend = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad).length;
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button><button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
+      const refs = (m.refs || []).map(id => findEvent(id)).filter(Boolean);
+      if (refs.length) h += '<div class="airefs">' + refs.map(e => '<button type="button" class="airef" data-ref="' + esc(e.id) + '" style="--c:' + e.bg + '"><span class="sw"></span><span class="t">' + (e.cat === 'para' ? PARA_MARK : '') + esc(e.title) + '</span><span class="d">' + esc(shortRange(e)) + '</span></button>').join('') + '</div>';
+      const isLast = mi === C.msgs.length - 1 && !C.busy;
+      if (isLast && m.err && m.retry && C.msgs[mi - 1] && C.msgs[mi - 1].role === 'user') h += '<div class="aiall"><button type="button" class="ok" data-retry="' + mi + '">↻ حاول مرة ثانية</button></div>';
+      if (isLast && !m.err && (m.sugs || []).length) h += '<div class="aisug">' + m.sugs.map(x => '<button type="button" data-sug="1">' + esc(x) + '</button>').join('') + '</div>';
       h += '<div class="aimeta"><span class="aitime">' + hhmm(m.at) + (m.model && MODEL_NAMES[m.model] ? ' · ' + MODEL_NAMES[m.model] : '') + '</span>' + (TTS ? '<button type="button" class="aispk" data-mi="' + mi + '">🔊 استمع</button>' : '') + '</div></div>';
     });
-    if (C.busy) h += '<div class="aiw a new"><div class="aib"><span class="aithink"><i></i><i></i><i></i> يفكر…</span></div></div>';
+    if (C.busy) h += '<div class="aiw a new"><div class="aib"><span class="aithink"><i></i><i></i><i></i> <b>' + THINK[Math.min(C.thinkN, THINK.length - 1)] + '</b></span><button type="button" class="aistop">إيقاف</button></div></div>';
     M.innerHTML = h; markSpeak(); C.seen = C.msgs.length; C.flash.clear();
     if (keep != null) M.scrollTop = keep;
     else if ((fresh || C.busy) && !REDUCED && M.scrollTo) M.scrollTo({ top: M.scrollHeight, behavior: 'smooth' });
@@ -2245,17 +2292,30 @@ if (SHARED && ADMIN) (function () {
     const hist = historyFor();
     C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', voice, at: Date.now() });
     TA.value = ''; autoSize(); C.img = null; drawImg(); setMic();
-    C.busy = true; $('#aiSend').disabled = true; save(); drawMsgs();
+    C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; $('#aiSend').disabled = true; save(); drawMsgs();
+    clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
     try {
       const body = { action: 'chat', text, history: hist };
+      const vw = $('#periodTitle') && $('#periodTitle').textContent.trim(); if (vw) body.view = vw;
       if (voice) body.voice = true;
       if (img) body.image = { data: img.b64, media: img.media };
-      const j = await api(body, 150000);
+      const j = await api(body, 150000, C.ctl);
       const changes = (Array.isArray(j.changes) ? j.changes : []).filter(c => c && ['add', 'update', 'delete'].includes(c.action));
-      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, model: j.model || '', at: Date.now() });
+      const refs = (Array.isArray(j.refs) ? j.refs : []).filter(x => typeof x === 'string').slice(0, 8);
+      const sugs = (Array.isArray(j.suggestions) ? j.suggestions : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 40)).slice(0, 3);
+      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, model: j.model || '', at: Date.now() });
+      C.lastImg = null;
     } catch (e) {
-      C.msgs.push({ role: 'assistant', text: e.message || 'صار خطأ — حاول مرة ثانية', err: true, at: Date.now() });
+      if (e.message === '__stopped') {
+        /* وقّفه: نرجّع طلبه للصندوق عشان يعدّله */
+        const last = C.msgs[C.msgs.length - 1]; if (last && last.role === 'user') C.msgs.pop();
+        C.seen = Math.min(C.seen, C.msgs.length); TA.value = text; autoSize(); C.img = img || null; drawImg();
+        clearInterval(C.thinkT); C.busy = false; C.ctl = null; $('#aiSend').disabled = false; save(); drawMsgs(); setMic(); TA.focus();
+        toast('وقّفته — عدّل طلبك وأرسله'); return;
+      }
+      C.msgs.push({ role: 'assistant', text: e.message || 'صار خطأ — حاول مرة ثانية', err: true, retry: true, at: Date.now() });
     }
+    clearInterval(C.thinkT); C.ctl = null;
     C.busy = false; $('#aiSend').disabled = false; save(); refreshGhosts(); drawMsgs();
     if ((voice || V.auto) && C.open) speak(spokenFor(C.msgs[C.msgs.length - 1]), C.msgs.length - 1);
     if (!C.open) fab.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
@@ -2300,6 +2360,8 @@ if (SHARED && ADMIN) (function () {
   /* النص اللي ينقرى: الرد + ملخص التعديلات المقترحة + وش يضغط */
   function spokenFor(m) {
     let t = m.text || '';
+    const refs = (m.refs || []).map(id => findEvent(id)).filter(Boolean).slice(0, 5);
+    if (refs.length) t += '\n' + refs.map(e => e.title + '، ' + spokenDate(e)).join('.\n') + '.';
     const chs = (m.changes || []).filter(c => (c._st || 'pending') === 'pending');
     let n = 0, onlyDel = true;
     chs.forEach(ch => {
@@ -2320,8 +2382,8 @@ if (SHARED && ADMIN) (function () {
   function setMic() {
     const mic = $('#aiMic'), snd = $('#aiSend');
     const empty = !TA.value.trim() && !C.img;
-    mic.hidden = !SR || (!empty && !V.on);
-    snd.hidden = !mic.hidden;
+    mic.hidden = !SR;
+    snd.hidden = !!SR && (empty || V.on);
     mic.classList.toggle('on', V.on);
     mic.innerHTML = V.on ? ICON_STOP : ICON_MIC;
     mic.setAttribute('aria-label', V.on ? 'إيقاف التسجيل' : 'اضغط وتكلّم'); mic.title = mic.getAttribute('aria-label');
@@ -2357,6 +2419,12 @@ if (SHARED && ADMIN) (function () {
   $('#aiMic').addEventListener('click', listen);
   TA.addEventListener('input', setMic);
   window.__aiSetMic = setMic;
+  /* «اسأل المساعد» من تفاصيل أي موعد */
+  window.__aiAsk = ev => {
+    closeDlg($('#dlgDetails')); if (!C.open) openPanel();
+    TA.value = 'بخصوص «' + ev.title + '» (' + shortRange(ev) + '): '; autoSize(); setMic();
+    TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {}
+  };
 
   const autoSize = () => { TA.style.height = 'auto'; TA.style.height = Math.min(140, TA.scrollHeight) + 'px'; };
   TA.addEventListener('input', autoSize);
