@@ -156,6 +156,8 @@ Deno.serve(async (req) => {
   const cur: any[] = [];
   if (hasImg) cur.push({ type: "image", source: { type: "base64", media_type: img.media, data: img.data } });
   cur.push({ type: "text", text: text || "أضف المواعيد اللي في هالصورة." });
+  // رسالة بالصوت: النص محوّل من كلام، والرد بينقرى بصوت
+  if (body?.voice === true) cur.push({ type: "text", text: "(ملاحظة: هذي الرسالة قالها المشرف بصوته وتحوّلت لنص تلقائياً، فممكن فيها كلمات مسموعة غلط — افهم المقصود من السياق، ولو ما اتضح اسأله. ردّك في reply بينقرى له بصوت: خله قصير وواضح بجمل كاملة، بدون رموز أو نجوم أو قوائم.)" });
   if (messages.length && messages[messages.length - 1].role === "user") messages[messages.length - 1].content.push(...cur);
   else messages.push({ role: "user", content: cur });
 
