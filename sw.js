@@ -1,8 +1,11 @@
 /* Service Worker — البرنامج الزمني للاتحاد السعودي لكرة الطاولة
    - يشغّل الموقع بدون إنترنت (آخر نسخة محفوظة)
    - يستقبل الإشعارات ويعرضها حتى والموقع مقفول */
-const CACHE = 'sttf-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-72.png'];
+const CACHE = 'sttf-v2';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-72.png', './icons/logo.png',
+  './fonts/plex-ar-400.woff2', './fonts/plex-ar-700.woff2', './fonts/plex-lat-400.woff2', './fonts/plex-lat-700.woff2'];
+// الخطوط والشعار ما تتغير: تُقرأ من الذاكرة أولاً (أسرع)
+const STATIC = /\/(fonts|icons)\//;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -22,6 +25,13 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (STATIC.test(url.pathname)) {
+    e.respondWith(caches.match(req).then((m) => m || fetch(req).then((res) => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      return res;
+    })));
+    return;
+  }
   e.respondWith(
     fetch(req)
       .then((res) => {
