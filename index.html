@@ -616,6 +616,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 #aiListen .lb .go svg{width:20px;height:20px}
 #aiListen .lb .x{flex:1}
 #aiListen small{text-align:center;color:var(--muted);font-size:12px}
+#aiListen small.warn{color:#8A6100;font-weight:700;font-size:13px}
+@media (prefers-color-scheme:dark){#aiListen small.warn{color:#FFE08A}}
 .aimeta{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .aispk{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font:700 13.5px var(--font);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .aispk:hover{border-color:var(--green)}
@@ -663,6 +665,9 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 .airef .sw{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .airef .t{flex:1;min-width:0;line-height:1.5}
 .airef .d{color:var(--muted);font-size:.9em;flex:none}
+.airef.nx{max-width:360px;margin:0 auto 14px;text-align:start}
+.airef.nx small{display:block;color:#1B6E3D;font-size:.82em;font-weight:700}
+@media (prefers-color-scheme:dark){.airef.nx small{color:#8FE0B0}}
 .aisug{display:flex;flex-wrap:wrap;gap:6px}
 .aisug button{border:1px solid #BFE3CD;background:#EEF8F2;color:#1B6E3D;border-radius:999px;padding:8px 14px;font:700 calc(13px * var(--aifs,1)) var(--font);cursor:pointer;transition:transform .12s}
 .aisug button:active{transform:scale(.95)}
@@ -1952,7 +1957,7 @@ if (SHARED && ADMIN) (function () {
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
   const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
-  const CHIPS = ['وش البطولات الجاية؟', 'أضف مواعيد من صورة', 'وش المواعيد اللي في إجازة؟', 'أجّل موعد أسبوع'];
+  const CHIPS = ['وش البطولات الجاية؟', 'فيه تعارضات في التقويم؟', 'أضف مواعيد من صورة', 'أجّل موعد أسبوع'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
@@ -2324,7 +2329,9 @@ if (SHARED && ADMIN) (function () {
   function drawMsgs(stick) {
     const keep = stick === false ? M.scrollTop : null;
     if (!C.msgs.length && !C.busy) {
-      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + '<p>اكتب طلبك أو أرسل صورة جدول، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
+      const nx = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' }).find(e => e.end >= iso(today()));
+      const nd = nx ? diffDays(today(), parse(nx.start)) : 0;
+      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
         CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
       return;
     }
@@ -2474,6 +2481,10 @@ if (SHARED && ADMIN) (function () {
 
   /* الاستماع: يكمّل حتى لو سكت شوي، وما يرسل إلا إذا ضغط «إرسال» */
   const ANDROID = /Android/i.test(navigator.userAgent);
+  const UA = navigator.userAgent, IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const SAFARI = /Safari/.test(UA) && !/Chrome|Chromium|CriOS|FxiOS|Edg|Android/.test(UA);
+  /* الاستماع المتواصل نستخدمه بس في كروم وإيدج على الكمبيوتر؛ غيرها جملة جملة مع إعادة تشغيل */
+  const CONT = !(IOS || ANDROID || SAFARI);
   const MAX_LISTEN = 180000;
   const join = (a, b) => [a, b].filter(x => x && x.trim()).join(' ').trim();
   function showHeard() { TA.value = join(V.base, join(V.done, V.sess)); autoSize(); TA.scrollTop = TA.scrollHeight; }
@@ -2489,19 +2500,23 @@ if (SHARED && ADMIN) (function () {
     TA.placeholder = V.on ? 'تكلّم… كلامك بيطلع هنا' : (SR ? 'اكتب طلبك أو اضغط المايك وتكلّم' : 'اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع');
   }
   function tickTimer() {
-    const s = Math.floor((Date.now() - V.t0) / 1000), el = $('#aiTimer');
+    const ms = Date.now() - V.t0, s = Math.floor(ms / 1000), el = $('#aiTimer');
     if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    if (Date.now() - V.t0 > MAX_LISTEN) { stopListening('keep'); toast('وقّفت الاستماع بعد ٣ دقايق — راجع الكلام واضغط إرسال'); }
+    /* ما وصل ولا كلمة بعد ٧ ثواني: نعطيه حل بديل */
+    const tip = $('#aiListen small');
+    if (tip && !V.heard && ms > 7000 && !V.tipShown) { V.tipShown = true; tip.innerHTML = 'ما وصلني كلامك؟ قرّب الجوال وتكلّم بصوت واضح، أو استخدم مايك الكيبورد 🎤'; tip.classList.add('warn'); }
+    if (ms > MAX_LISTEN) { stopListening('keep'); toast('وقّفت الاستماع بعد ٣ دقايق — راجع الكلام واضغط إرسال'); }
   }
-  function startRec() {
+  function startRec(restart) {
     let rec;
     try { rec = new SR(); } catch (e) { V.err = 'start'; V.want = false; finishListening(); return; }
-    V.rec = rec; V.sess = '';
-    rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = !ANDROID; rec.maxAlternatives = 1;
+    V.rec = rec; V.sess = ''; let got = false;
+    /* الآيفون وسفاري والأندرويد: جملة جملة (أثبت)، ونعيد التشغيل تلقائياً بعد كل سكتة */
+    rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = CONT; rec.maxAlternatives = 1;
     rec.onresult = e => {
       let t = '';
       for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      V.sess = t.trim(); if (V.sess) V.heard = true;
+      V.sess = t.trim(); if (V.sess) { V.heard = true; got = true; }
       showHeard();
     };
     rec.onerror = e => { V.err = e.error || 'error'; };
@@ -2509,19 +2524,22 @@ if (SHARED && ADMIN) (function () {
       if (V.rec !== rec) return;
       V.done = join(V.done, V.sess); V.sess = ''; V.rec = null;
       const fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(V.err);
-      /* انتهت الجلسة بسبب سكوت أو حد المتصفح: نكمل الاستماع تلقائياً */
-      if (V.want && !fatal) { V.err = ''; setTimeout(() => { if (V.want && V.on && !V.rec) startRec(); }, ANDROID ? 250 : 120); return; }
+      /* إعادة التشغيل التلقائي رُفضت (بعض الأجهزة تبي ضغطة): نوقف بهدوء ونخلي الكلام */
+      if (restart && fatal && V.err !== 'network' && V.err !== 'audio-capture') { V.err = ''; V.want = false; V.soft = true; finishListening(); return; }
+      if (V.want && !fatal) { V.err = ''; setTimeout(() => { if (V.want && V.on && !V.rec) startRec(true); }, CONT ? 120 : 300); return; }
       V.want = false; finishListening();
     };
-    try { rec.start(); } catch (e) { V.rec = null; V.err = 'start'; V.want = false; finishListening(); }
+    try { rec.start(); } catch (e) { V.rec = null; if (restart) { V.want = false; V.soft = true; } else V.err = 'start'; V.want = false; finishListening(); }
   }
   function startListening() {
     if (!SR || C.busy || V.on) return;
     stopSpeak();
-    Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', heard: false, err: '', end: 'keep', t0: Date.now() });
+    Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', heard: false, err: '', end: 'keep', t0: Date.now(), tipShown: false, soft: false });
+    const go = $('#aiLSend'); go.disabled = false; go.innerHTML = 'إرسال ' + ICON_SEND;
+    const tip = $('#aiListen small'); tip.textContent = 'ولو تبي تعدّل الكلام، اضغط على المربع'; tip.classList.remove('warn');
     clearInterval(V.tick); V.tick = setInterval(tickTimer, 500); tickTimer();
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
-    setMic(); startRec();
+    setMic(); startRec(false);
   }
   /* mode: send = أرسل، cancel = امسح اللي انقال، keep/edit = خلّ الكلام في المربع */
   function stopListening(mode) {
@@ -2529,24 +2547,28 @@ if (SHARED && ADMIN) (function () {
     V.want = false; V.end = mode || 'keep';
     const rec = V.rec;
     if (!rec) { finishListening(); return; }
+    /* الجوال ياخذ ثانية أو ثنتين يكمّل تحويل آخر كلمة: ننتظره */
+    if (mode === 'send') { const go = $('#aiLSend'); go.disabled = true; go.textContent = 'لحظة…'; }
     try { mode === 'cancel' ? rec.abort() : rec.stop(); } catch (e) { V.rec = null; finishListening(); return; }
-    /* احتياط: بعض المتصفحات ما ترسل إشارة النهاية */
-    setTimeout(() => { if (V.on && V.rec === rec) { V.done = join(V.done, V.sess); V.sess = ''; V.rec = null; finishListening(); } }, 1500);
+    setTimeout(() => { if (V.on && V.rec === rec) { V.done = join(V.done, V.sess); V.sess = ''; V.rec = null; finishListening(); } }, mode === 'cancel' ? 800 : 5000);
   }
   function finishListening() {
     if (!V.on) return;
     V.on = false; clearInterval(V.tick);
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
     const text = join(V.base, join(V.done, V.sess)), err = V.err, mode = V.end;
-    if (err === 'not-allowed' || err === 'service-not-allowed') { TA.value = V.base; toast('اسمح للموقع يستخدم المايكروفون من إعدادات المتصفح، وبعدين جرّب مرة ثانية', null, 10000); }
+    if (err === 'service-not-allowed') { TA.value = V.base; toast('شغّل «الإملاء» في الجوال: الإعدادات ← عام ← لوحة المفاتيح ← تمكين الإملاء، وبعدين جرّب مرة ثانية', null, 12000); }
+    else if (err === 'not-allowed') { TA.value = V.base; toast('اسمح للموقع يستخدم المايكروفون (من إعدادات المتصفح)، وبعدين جرّب مرة ثانية', null, 10000); }
     else if (mode === 'cancel') TA.value = V.base;
     else {
       TA.value = text;
       if (err === 'network') toast('التحدث يحتاج إنترنت — تأكد من الاتصال');
-      else if (err === 'audio-capture') toast('ما قدرت أوصل للمايكروفون');
+      else if (err === 'audio-capture') toast('ما قدرت أوصل للمايكروفون — يمكن تطبيق ثاني يستخدمه');
+      else if (err === 'language-not-supported') toast('الجوال ما يدعم التحدث بالعربي هنا — استخدم مايك الكيبورد');
+      else if (V.soft && mode !== 'send') toast(text ? 'وقف الاستماع — اضغط «إرسال» أو كمّل بالمايك' : 'وقف الاستماع — اضغط المايك وتكلّم');
     }
     autoSize(); setMic();
-    if (mode === 'send') { if (TA.value.trim()) send(V.heard); else toast('ما سمعت شي — اضغط المايك وتكلّم'); }
+    if (mode === 'send') { if (TA.value.trim()) send(V.heard); else if (!err) toast('ما وصلني كلامك — قرّب الجوال وجرّب مرة ثانية، أو استخدم مايك الكيبورد 🎤', null, 8000); }
     else if (mode === 'edit') { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} }
   }
   $('#aiMic').addEventListener('click', startListening);
