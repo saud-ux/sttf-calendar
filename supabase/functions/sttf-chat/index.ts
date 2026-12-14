@@ -53,13 +53,13 @@ const SCHEMA = {
         required: ["op", "cat", "key", "to", "label", "short", "color", "match"],
         properties: {
           op: { type: "string", enum: ["type_add", "type_edit", "type_del", "cat_edit", "city_add", "city_edit", "city_del"] },
-          cat: nullable({ type: "string", enum: CATS }),
-          key: nullable({ type: "string" }),
-          to: nullable({ type: "string" }),
-          label: nullable({ type: "string" }),
-          short: nullable({ type: "string" }),
-          color: nullable({ type: "string" }),
-          match: nullable({ type: "string" }),
+          cat: { type: "string", enum: [...CATS, ""] },
+          key: { type: "string" },
+          to: { type: "string" },
+          label: { type: "string" },
+          short: { type: "string" },
+          color: { type: "string" },
+          match: { type: "string" },
         },
       },
     },
@@ -80,7 +80,7 @@ const SCHEMA = {
           notes: nullable({ type: "string" }),
           cat: nullable({ type: "string", enum: CATS }),
           type: nullable({ type: "string" }),
-          color: nullable({ type: "string" }),
+          color: { type: "string" },
           src: nullable({ type: "string" }),
           doubt: nullable({ type: "string" }),
           att: nullable({ type: "integer" }),
@@ -111,7 +111,7 @@ const INSTRUCTIONS = `أنت «المساعد» في نسخة الإدارة ل�
   - add: id = null، واملأ title و start (وend إذا أكثر من يوم) وcat، والباقي حسب المتوفر أو null.
   - update: id = معرّف الموعد من القائمة بالضبط، واملأ فقط الحقول اللي تتغير، والباقي null. لو نقلت موعد احسب end الجديد بحيث تبقى المدة نفسها إلا إذا طلب غير كذا.
   - delete: id = معرّف الموعد، والباقي null.
-  - color: لون خاص للموعد بصيغة #RRGGBB لو طلبه المشرف، غير كذا null (اللون الافتراضي يجي من النوع أو الفئة).
+  - color: لون خاص للموعد بصيغة #RRGGBB لو طلبه المشرف، غير كذا نص فاضي "" (اللون الافتراضي يجي من النوع أو الفئة).
 - التواريخ ميلادية بصيغة YYYY-MM-DD. لو المشرف أو الصورة ذكروا تاريخ هجري، حوّله لميلادي (تقويم أم القرى).
 - مهم جداً للدقة: لا تحسب أيام الأسبوع ولا التحويل الهجري من راسك. ارجع دايماً لـ«جدول الأيام» المرفق (كل يوم بتاريخه الميلادي واسم اليوم والتاريخ الهجري): منه تعرف «الخميس الجاي»، «بعد أسبوعين»، «أول جمعة في رجب»، و«١٥ شعبان» كم يوافق. ولو التاريخ برا الجدول قل إنه تقريبي.
 - كل موعد في القائمة معه أيام الأسبوع والهجري جاهزة (wd و hijri): استخدمها في كلامك بدل ما تحسبها.
@@ -135,7 +135,7 @@ const INSTRUCTIONS = `أنت «المساعد» في نسخة الإدارة ل�
 
 إعدادات الموقع (settings):
 - مرفق لك «إعدادات الموقع الحالية»: الأنواع لكل فئة (المفتاح key واسمه المعروض label ولونه)، والفئات الست (label الاسم الكامل، short الاسم المختصر، color)، والمدن (key الاسم، label المعروض، match كلمات يتعرف فيها على المكان مفصولة بـ |).
-- كل تغيير عنصر في settings، والحقول اللي ما تحتاجها null:
+- كل تغيير عنصر في settings، والحقول اللي ما تحتاجها نص فاضي "":
   - type_add: cat (sport أو para)، key (اسم النوع القصير)، label (الاسم المعروض في دليل الألوان)، color.
   - type_edit: cat، key (المفتاح الحالي بالضبط)، و to لو تبي تغيّر المفتاح نفسه (والمواعيد اللي على النوع تنتقل له تلقائياً)، و label و color لو تتغير.
   - type_del: cat، key. (المواعيد اللي عليه تصير بدون نوع — نبّه المشرف.)
@@ -287,6 +287,7 @@ function partialReply(out: string): string {
 }
 const errMsg = (e: any): [string, number] => {
   const status = e?.status ?? 0;
+  console.error("anthropic error", status, String(e?.message ?? e).slice(0, 500));
   if (status === 429 || status === 529) return ["الخدمة مشغولة الحين، جرّب بعد دقيقة", 503];
   if (status === 401 || status === 403) return ["مفتاح الذكاء الاصطناعي في السيرفر غير صالح", 502];
   if (status === 400 && /credit|balance/i.test(String(e?.message))) return ["رصيد الذكاء الاصطناعي خلص — اشحن الرصيد", 402];
