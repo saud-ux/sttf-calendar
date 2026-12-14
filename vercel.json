@@ -55,11 +55,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/calendar.ics",
-      "destination": "https://fywmuwmbwtadfehixygf.supabase.co/functions/v1/sttf-ics"
-    }
   ]
 }

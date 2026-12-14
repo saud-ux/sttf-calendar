@@ -369,13 +369,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .db{padding:14px 16px}
 .df{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
 .df .sp{flex:1}
-.subp{margin:0 0 12px;line-height:1.8}
-.subl{display:block;font-weight:700;margin:0 0 6px}
-#subCat{width:100%;margin-bottom:12px}
-.subgo{display:flex;flex-direction:column;gap:8px}
-.subgo .btn{justify-content:center;text-decoration:none;text-align:center}
-.subgo a.btn:not(.primary){color:inherit}
-.subn{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.8}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:700}
 .form label.full{grid-column:1/-1}
@@ -849,7 +842,6 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
         <button class="btn" id="btnPrint" type="button">🖨️ طباعة</button>
         <button class="btn" id="btnCsv" type="button">📊 Excel</button>
         <button class="btn" id="btnIcs" type="button">📅 أضف لتقويم الجوال</button>
-        <button class="btn" id="btnSub" type="button">🔔 اشتراك يتحدث تلقائياً</button>
         <button class="btn wa" id="btnDigest" type="button">💬 ملخص الشهر</button>
       </div>
       <div class="row" id="overRow" hidden><button class="btn sm" id="btnResetAll" type="button">↩️ استرجاع كل التواريخ الأصلية</button><span class="note" id="overCount" style="margin:0"></span></div>
@@ -870,21 +862,6 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 </dialog>
 
 <!-- سجل التعديلات (الإدارة فقط) -->
-<dialog id="dlgSub">
-  <div class="dh"><h3>🔔 اشتراك يتحدث تلقائياً</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
-  <div class="db">
-    <p class="subp">أضف التقويم لجوالك مرة وحدة، وأي موعد ينضاف أو يتعدل أو يتأجل ينزل عندك تلقائياً بدون ما تحمّل شي من جديد.</p>
-    <label class="subl" for="subCat">وش تبغى يوصلك؟</label>
-    <select id="subCat"></select>
-    <div class="subgo">
-      <a class="btn primary" id="subApple" href="#">📱 آيفون / ماك</a>
-      <a class="btn" id="subGoogle" href="#" target="_blank" rel="noopener">🤖 أندرويد / تقويم Google</a>
-      <button class="btn" id="subCopy" type="button">🔗 نسخ الرابط</button>
-    </div>
-    <p class="subn">بعد الاشتراك يتحدث التقويم كل كم ساعة حسب جوالك. فيه تنبيه قبل كل بطولة بيوم؛ في الآيفون شغّله من الإعدادات ← التقويم ← الحسابات ← الاشتراك ← «إزالة التنبيهات» خلها مطفية.</p>
-  </div>
-</dialog>
-
 <dialog id="dlgLog" class="wide">
   <div class="dh"><h3>🕘 سجل التعديلات</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
   <div class="db" id="logBody"></div>
@@ -1706,39 +1683,6 @@ function exportEvents() { const v = $('#expCat').value; return getAllEvents({ ca
 const expLabel = () => ($('#expCat').value === 'all' ? 'كل الفئات الظاهرة' : CATS[$('#expCat').value].label) + (S.city !== 'all' ? ' · ' + CITIES.find(c => c[0] === S.city)[1] : '');
 const catTxt = e => CATS[e.cat].short + (typeOf(e) ? ' — ' + typeOf(e).label : '') + (e.approx ? ' (تقريبي)' : '');
 $('#btnIcs').addEventListener('click', () => downloadICS(getAllEvents(), 'مواعيد-الاتحاد-2026-2027.ics'));
-/* ---------- اشتراك تقويم يتحدث تلقائياً (webcal) ---------- */
-const SUB_OPTS = [
-  ['', 'كل المواعيد'],
-  ['cat=sport,para,asia', 'البطولات فقط (رياضية، بارالمبية، آسيوية)'],
-  ['cat=sport', 'المواعيد الرياضية'],
-  ['cat=sport&type=أولاد', '— دوري الأولاد'],
-  ['cat=sport&type=بنات', '— دوري البنات والسيدات'],
-  ['cat=sport&type=فردي', '— بطولات الفردي'],
-  ['cat=sport&type=ثانيا', '— دوري ثانيا والدرجة الأولى'],
-  ['cat=sport&type=صعود', '— بطولات الصعود'],
-  ['cat=sport&type=كأس', '— كأس الاتحاد'],
-  ['cat=para', 'البارالمبية'],
-  ['cat=asia', 'البطولات الآسيوية'],
-  ['cat=study,holiday', 'الدراسة والإجازات']
-];
-$('#subCat').innerHTML = SUB_OPTS.map((o, i) => '<option value="' + i + '">' + esc(o[1]) + '</option>').join('');
-function subUrl() {
-  const base = ((CFG && CFG.publicUrl) || (location.origin + '/')).replace(/\/?$/, '/');
-  const q = SUB_OPTS[+$('#subCat').value || 0][0];
-  return base + 'calendar.ics' + (q ? '?' + q.split('&').map(kv => { const p = kv.split('='); return p[0] + '=' + encodeURIComponent(p[1]); }).join('&') : '');
-}
-function updSub() {
-  const u = subUrl(), wc = u.replace(/^https?:/, 'webcal:');
-  $('#subApple').href = wc;
-  $('#subGoogle').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(wc);
-}
-$('#subCat').addEventListener('change', updSub);
-$('#btnSub').addEventListener('click', () => { updSub(); openDlg($('#dlgSub')); });
-$('#subCopy').addEventListener('click', async () => {
-  const u = subUrl();
-  try { await navigator.clipboard.writeText(u); toast('تم نسخ رابط الاشتراك'); }
-  catch (_) { window.prompt('انسخ الرابط:', u); }
-});
 /* ---------- ملخص الشهر بالواتساب ---------- */
 $('#btnDigest').addEventListener('click', () => {
   const r = monthRange(), f = iso(r.first), t = iso(r.last);
