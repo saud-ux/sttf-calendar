@@ -1241,6 +1241,7 @@ function render() {
   $('#btnPrev').style.visibility = $('#btnNext').style.visibility = S.view === 'list' ? 'hidden' : '';
   renderTitle();
   if (S.view === 'month') renderMonth(); else if (S.view === 'year') renderYear(); else renderList();
+  if (window.__aiRender) window.__aiRender();
   if (ANIM && !REDUCED && S.view !== 'list') { const w = VIEW.firstElementChild; if (w) w.classList.add(ANIM); }
   ANIM = '';
   renderLegend(); renderFilterCounts(); renderOverRow(); renderLive();
@@ -2208,13 +2209,13 @@ if (SHARED && ADMIN) (function () {
   P.style.setProperty('--aifs', C.fs);
 
   function openPanel() {
-    clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false;
+    clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false; try { sessionStorage.setItem('sttf.aiOpen', '1'); } catch (e) {}
     void P.offsetWidth; document.body.classList.add('ai-anim', 'ai-open'); P.classList.add('show'); unlockTTS(); setMic();
     drawMsgs(); scrollEnd();
     if (!C.model) loadModel();
     if (matchMedia('(min-width:900px)').matches) setTimeout(() => TA.focus(), 50);
   }
-  function closePanel() { if (V.on) stopListening('keep'); stopSpeak(); C.open = false; P.classList.remove('show'); document.body.classList.remove('ai-open'); fab.focus();
+  function closePanel() { if (V.on) stopListening('keep'); stopSpeak(); C.open = false; try { sessionStorage.removeItem('sttf.aiOpen'); } catch (e) {} P.classList.remove('show'); document.body.classList.remove('ai-open'); fab.focus();
     clearTimeout(C.hideT); C.hideT = setTimeout(() => { if (!C.open) P.hidden = true; }, REDUCED ? 0 : 360); }
   fab.addEventListener('click', openPanel);
   $('#aiClose').addEventListener('click', closePanel);
@@ -2973,6 +2974,10 @@ if (SHARED && ADMIN) (function () {
   TA.addEventListener('pointerdown', () => { if (V.on) stopListening('edit'); });
   TA.addEventListener('input', setMic);
   window.__aiSetMic = setMic;
+  /* لو كان المساعد مفتوح وحدّثت الصفحة: يرجع مفتوح، وشاشة الترحيب تتحدث لما توصل المواعيد */
+  window.__aiRender = () => { if (C.open && !C.msgs.length && !C.busy) drawMsgs(); };
+  let wasOpen = false; try { wasOpen = sessionStorage.getItem('sttf.aiOpen') === '1'; } catch (e) {}
+  if (wasOpen) openPanel();
   /* «اسأل المساعد» من تفاصيل أي موعد */
   window.__aiAsk = ev => {
     closeDlg($('#dlgDetails')); if (!C.open) openPanel();
