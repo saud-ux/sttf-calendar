@@ -438,13 +438,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .daylist .ev-sub{display:block;font-weight:400;font-size:12.5px;opacity:.85;margin-top:2px}
 
 /* إدراج صورة */
-.imp-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.drop-zone{position:relative;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);cursor:pointer;background:var(--soft);display:flex;flex-direction:column;align-items:center;gap:8px;min-height:150px;justify-content:center}
-.drop-zone.over{border-color:var(--green);background:rgba(27,138,75,.08)}
-.drop-zone img{max-width:100%;max-height:340px;border-radius:8px;display:block}
-.ai-box{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--soft)}
-.ai-box label{font-size:12.5px;color:var(--muted);font-weight:700;display:flex;flex-direction:column;gap:3px}
-.ai-box input[type=password],.ai-box input[type=text]{width:100%}
 .msg{font-size:13px;padding:8px 10px;border-radius:8px;display:none}
 .msg.show{display:block}
 .msg.info{background:#E7F5FF;color:#1864AB}
@@ -452,15 +445,6 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .msg.ok{background:#D3F9D8;color:#1B5E20}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.rtable-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px;max-height:46vh}
-.rtable{width:100%;border-collapse:collapse;font-size:13px;min-width:1000px}
-.rtable th{background:var(--soft);position:sticky;top:0;z-index:1;padding:7px 6px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
-.rtable td{padding:4px;border-bottom:1px solid var(--line);vertical-align:middle}
-.rtable select{min-width:120px}
-.rtable input[type=date]{min-width:135px}
-.rtable input,.rtable select{width:100%;padding:5px 6px;font-size:13px}
-.rtable tr.bad td{background:rgba(201,42,42,.07)}
-.rtable .del{border:0;background:none;color:#C92A2A;font-size:16px}
 
 /* الرسائل المنبثقة */
 #toasts{pointer-events:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:2000;width:min(460px,calc(100vw - 24px))}
@@ -509,9 +493,9 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .ttl h1 .hx{display:none}
   .ttl p{font-size:12px!important}
   .hdr-act{display:contents}
-  .hdr-act #btnImport{order:3}.hdr-act #btnLog{order:4}
-  .hdr-act #btnImport,.hdr-act #btnLog{width:44px;height:44px;padding:0!important;justify-content:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#fff}
-  .hdr-act #btnImport .t,.hdr-act #btnLog .t{display:none}
+  .hdr-act #btnLog{order:4}
+  .hdr-act #btnLog{width:44px;height:44px;padding:0!important;justify-content:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#fff}
+  .hdr-act #btnLog .t{display:none}
   .hdr-act .hi{width:20px;height:20px}
   .hdr .cd{order:5;flex:1 1 100%;margin:4px 0 0;background:rgba(8,20,24,.35);border-radius:18px;box-shadow:none;padding:12px 14px 12px 12px}
   .hdr .cd::after{display:none}
@@ -561,8 +545,7 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .more{font-size:10px}
   .titlebar h2{font-size:18px}
   .form{grid-template-columns:1fr}
-  .imp-grid{grid-template-columns:1fr}
-  .toolbar{padding:8px;gap:8px}
+    .toolbar{padding:8px;gap:8px}
   .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -8px;padding:0 8px 2px}
   .filters::-webkit-scrollbar{display:none}
   .fchip{flex:0 0 auto}
@@ -689,9 +672,27 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aichips button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:8px 13px;font:600 calc(13px * var(--aifs,1)) var(--font);cursor:pointer}
 .aichips button:hover{border-color:var(--green)}
 #aiForm{padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}
-#aiImgPrev{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
-#aiImgPrev img{width:46px;height:46px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-#aiImgPrev button{border:0;background:var(--soft);color:var(--text);border-radius:8px;padding:4px 9px;cursor:pointer;font:600 12px var(--font)}
+#aiImgPrev{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;font-size:12.5px;color:var(--muted)}
+#aiImgPrev .th{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 2px;scrollbar-width:none}
+#aiImgPrev .th::-webkit-scrollbar{display:none}
+#aiImgPrev .it{position:relative;flex:0 0 auto}
+#aiImgPrev img,#aiImgPrev .pdf,#aiImgPrev .more{width:54px;height:54px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+#aiImgPrev .pdf{background:#C92A2A;color:#fff;font:700 12px var(--font)}
+#aiImgPrev .it button{position:absolute;top:-6px;inset-inline-end:-6px;width:22px;height:22px;border-radius:11px;border:2px solid var(--card);background:#33464F;color:#fff;font:700 13px/1 var(--font);padding:0;cursor:pointer}
+#aiImgPrev .more{background:var(--soft);color:var(--text);font-size:22px;cursor:pointer;border-style:dashed;flex:0 0 auto}
+#aiImgPrev .lb{font-weight:600}
+.aithumbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.aithumbs img{width:84px!important;height:84px;object-fit:cover;margin:0!important}
+.aithumbs .pdf{width:84px;height:84px;border-radius:10px;background:#C92A2A;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.aicam{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:14px;border:1.5px dashed #1B8A4B;background:rgba(27,138,75,.08);color:var(--text);text-align:start;cursor:pointer;font:inherit}
+.aicam .ic{width:40px;height:40px;border-radius:12px;background:#1B8A4B;color:#fff;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.aicam .ic svg{width:22px;height:22px}
+.aicam .t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.aicam .t span{font-size:12px;color:var(--muted);font-weight:400}
+#aiPanel.aidrop{outline:3px dashed #1B8A4B;outline-offset:-8px}
+.aic .src{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6;padding:6px 9px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
+.aic .src span{font-weight:700}
+.aic.dbt{border-color:#E8A400;box-shadow:0 0 0 1px #E8A400 inset}
 #aiForm .row{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:24px;padding:5px}
 #aiForm .row:focus-within{border-color:var(--green)}
 #aiForm textarea{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:calc(15px * var(--aifs,1))/1.6 var(--font);resize:none;padding:7px 4px;max-height:140px;outline:none}
@@ -896,7 +897,6 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
       <p><span class="lg">مفكرة المواعيد — </span>موسم 2026 / 2027</p>
     </div>
     <div class="hdr-act">
-      <button class="btn ghost edit-only" id="btnImport" type="button" aria-label="إدراج مواعيد من صورة"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="t"><span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></span></button>
       <button class="btn ghost edit-only" id="btnLog" type="button" title="سجل التعديلات" aria-label="سجل التعديلات"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="t">السجل</span></button>
       <button class="btn primary edit-only" id="btnAdd" type="button">＋ <span class="lg">إضافة </span>موعد</button>
     </div>
@@ -1022,41 +1022,6 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
   <div class="df"><button class="btn danger" type="button" id="cfYes">نعم</button><button class="btn" type="button" id="cfNo">إلغاء</button></div>
 </dialog>
 
-<!-- نافذة إدراج صورة -->
-<dialog id="dlgImport" class="wide">
-  <div class="dh"><h3>📷 إدراج مواعيد من صورة</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
-  <div class="db">
-    <div class="imp-grid">
-      <div>
-        <label class="drop-zone" id="dropZone">
-          <input type="file" id="impFile" accept="image/*" class="sr">
-          <img id="impPreview" alt="" hidden>
-          <span id="dropText">اضغط لاختيار صورة جدول المواعيد<br><small>أو اسحب الصورة وأفلتها هنا</small></span>
-        </label>
-      </div>
-      <div class="ai-box">
-        <b>✨ قراءة المواعيد من الصورة</b>
-        <span class="note" style="margin:0">ارفع صورة الجدول، والموقع يقرأ المواعيد منها، وتقدر تراجعها وتعدّلها قبل الإضافة.</span>
-        <label>الفئة الافتراضية للمواعيد المستخرجة<select id="impCat"></select></label>
-        <button class="btn primary" type="button" id="btnRead">✨ قراءة الجدول من الصورة</button>
-        <div class="msg" id="impMsg"></div>
-      </div>
-    </div>
-    <div class="rtable-wrap">
-      <table class="rtable">
-        <thead><tr><th>✓</th><th>الفعالية</th><th>من</th><th>إلى</th><th>المكان</th><th>الفئة</th><th>النوع</th><th>ملاحظات</th><th></th></tr></thead>
-        <tbody id="impRows"></tbody>
-      </table>
-    </div>
-    <p class="note">راجع الصفوف وصحّحها قبل الإضافة. الصفوف المظللة بالأحمر ينقصها عنوان أو تاريخ.</p>
-  </div>
-  <div class="df">
-    <button class="btn primary" type="button" id="btnImpAdd">إضافة المحدد إلى التقويم</button>
-    <button class="btn" type="button" id="btnImpRow">＋ صف يدوي</button>
-    <span class="sp"></span>
-    <button class="btn" type="button" id="btnImpClear">مسح الصفوف</button>
-  </div>
-</dialog>
 
 <script>
 /* =====================================================================
@@ -1927,116 +1892,6 @@ $('#btnPrint').addEventListener('click', () => {
   setTimeout(() => window.print(), 60);
 });
 
-/* ---------- إدراج صورة (ذكاء اصطناعي) ---------- */
-let IMG = null, ROWS = [];
-const AI_URL = 'https://fywmuwmbwtadfehixygf.supabase.co/functions/v1/sttf-ai';
-const AI_KEY = 'sb_publishable_RvOoGLqFrcDnDUymDTBDNg_HYy11Q1c';
-LS.del('sttf.ai');
-function impMsg(t, cls) { const m = $('#impMsg'); m.className = 'msg show ' + cls; m.innerHTML = t; }
-function openImport() {
-  fillSelect($('#impCat'), catPairs(), $('#impCat').value || 'sport');
-  renderRows(); openDlg($('#dlgImport'));
-}
-$('#btnImport').addEventListener('click', openImport);
-function loadImage(file) {
-  if (!file || !/^image\//.test(file.type)) { impMsg('اختر ملف صورة (PNG أو JPG).', 'err'); return; }
-  const r = new FileReader();
-  r.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const max = 1800, sc = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL('image/jpeg', 0.9);
-      IMG = { b64: url.split(',')[1], media: 'image/jpeg' };
-      const p = $('#impPreview'); p.src = url; p.hidden = false; $('#dropText').innerHTML = '<small>اضغط لتغيير الصورة</small>';
-      impMsg('تم تحميل الصورة. اضغط «قراءة الجدول» أو أدخل الصفوف يدوياً بالأسفل.', 'info');
-    };
-    img.onerror = () => impMsg('تعذّر فتح الصورة.', 'err');
-    img.src = r.result;
-  };
-  r.readAsDataURL(file);
-}
-$('#impFile').addEventListener('change', e => loadImage(e.target.files[0]));
-const dz = $('#dropZone');
-['dragenter', 'dragover'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.add('over'); }));
-['dragleave', 'drop'].forEach(t => dz.addEventListener(t, e => { e.preventDefault(); dz.classList.remove('over'); }));
-dz.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadImage(f); });
-
-$('#btnRead').addEventListener('click', async () => {
-  if (!IMG) { impMsg('اختر صورة أولاً.', 'err'); return; }
-  if (!navigator.onLine) { impMsg('قراءة الصورة تحتاج اتصال بالإنترنت — تقدر تكتب المواعيد يدوياً بالأسفل.', 'err'); return; }
-  const btn = $('#btnRead'); btn.disabled = true; impMsg('<span class="spin"></span> جاري قراءة الجدول… قد يستغرق ذلك دقيقة.', 'info');
-  try {
-    const res = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: AI_KEY }, body: JSON.stringify({ image: IMG.b64, media: IMG.media }) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'تعذّرت القراءة');
-    const list = Array.isArray(data.events) ? data.events : [];
-    const cat = $('#impCat').value; let n = 0;
-    list.forEach(ev => {
-      let s = String(ev.start || '').trim(), en = String(ev.end || ev.start || '').trim();
-      if (ev.calendar === 'hijri') { const cv = x => { const p = x.split('-').map(Number); const g = p.length === 3 ? hijriToGreg(p[0], p[1], p[2]) : null; return g ? iso(g) : ''; }; s = cv(s); en = cv(en); }
-      if (!isIso(s)) s = ''; if (!isIso(en)) en = s; if (s && en < s) en = s;
-      ROWS.push({ inc: true, title: String(ev.title || '').trim(), start: s, end: en, place: String(ev.place || '').trim(), cat, type: typesFor(cat)[ev.type] ? ev.type : '', notes: String(ev.notes || '').trim() }); n++;
-    });
-    renderRows();
-    impMsg(n ? '✅ تم استخراج ' + n + ' موعد. راجعها ثم اضغط «إضافة المحدد إلى التقويم».' : 'لم يُعثر على مواعيد في الصورة.', n ? 'ok' : 'err');
-  } catch (err) {
-    impMsg(esc(err.message || 'تعذّرت القراءة') + ' — حاول مرة ثانية، أو اكتب المواعيد يدوياً بالأسفل.', 'err');
-  } finally { btn.disabled = false; }
-});
-function rowValid(r) { return r.title && isIso(r.start); }
-function renderRows() {
-  const tb = $('#impRows');
-  if (!ROWS.length) { tb.innerHTML = '<tr><td colspan="9" class="empty" style="padding:18px">لا توجد صفوف بعد — اقرأ الصورة بالذكاء الاصطناعي أو اضغط «＋ صف يدوي».</td></tr>'; return; }
-  const opt = (pairs, v) => pairs.map(p => '<option value="' + esc(p[0]) + '"' + (p[0] === v ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
-  tb.innerHTML = ROWS.map((r, i) => '<tr data-i="' + i + '" class="' + (rowValid(r) ? '' : 'bad') + '">' +
-    '<td><input type="checkbox" data-f="inc"' + (r.inc ? ' checked' : '') + ' aria-label="تضمين"></td>' +
-    '<td style="min-width:220px"><input type="text" data-f="title" value="' + esc(r.title) + '"></td>' +
-    '<td><input type="date" data-f="start" value="' + esc(r.start) + '"></td>' +
-    '<td><input type="date" data-f="end" value="' + esc(r.end) + '"></td>' +
-    '<td style="min-width:150px"><input type="text" data-f="place" value="' + esc(r.place) + '"></td>' +
-    '<td><select data-f="cat">' + opt(catPairs(), r.cat) + '</select></td>' +
-    '<td><select data-f="type">' + opt(typePairs(r.cat), r.type) + '</select></td>' +
-    '<td style="min-width:120px"><input type="text" data-f="notes" value="' + esc(r.notes) + '"></td>' +
-    '<td><button type="button" class="del" aria-label="حذف الصف">🗑</button></td></tr>').join('');
-}
-function onRowEdit(e) {
-  const tr = e.target.closest('tr[data-i]'), f = e.target.dataset.f; if (!tr || !f) return;
-  const r = ROWS[+tr.dataset.i]; r[f] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
-  if (f === 'start' && (!r.end || r.end < r.start)) { r.end = r.start; tr.querySelector('[data-f=end]').value = r.end; }
-  if (f === 'cat') {
-    if (!typesFor(r.cat)[r.type]) r.type = '';
-    const ts = tr.querySelector('[data-f=type]');
-    ts.innerHTML = typePairs(r.cat).map(p => '<option value="' + esc(p[0]) + '"' + (p[0] === r.type ? ' selected' : '') + '>' + esc(p[1]) + '</option>').join('');
-  }
-  tr.classList.toggle('bad', !rowValid(r));
-}
-$('#impRows').addEventListener('input', onRowEdit);
-$('#impRows').addEventListener('change', onRowEdit);
-$('#impRows').addEventListener('click', e => { if (e.target.closest('.del')) { ROWS.splice(+e.target.closest('tr').dataset.i, 1); renderRows(); } });
-$('#btnImpRow').addEventListener('click', () => { ROWS.push({ inc: true, title: '', start: '', end: '', place: '', cat: $('#impCat').value || 'sport', type: '', notes: '' }); renderRows(); const ins = $$('#impRows input[data-f=title]'); if (ins.length) ins[ins.length - 1].focus(); });
-$('#btnImpClear').addEventListener('click', () => { ROWS = []; renderRows(); });
-$('#btnImpAdd').addEventListener('click', () => {
-  const sel = ROWS.filter(r => r.inc);
-  if (!sel.length) { impMsg('حدد صفاً واحداً على الأقل.', 'err'); return; }
-  const bad = sel.filter(r => !rowValid(r));
-  if (bad.length) { impMsg(bad.length + ' صف محدد ينقصه عنوان أو تاريخ بداية — أكمله أو ألغِ تحديده.', 'err'); return; }
-  const existing = getAllEvents({ cats: CAT_KEYS }); let added = 0, dup = 0; const newOnes = [];
-  sel.forEach(r => {
-    const end = isIso(r.end) && r.end >= r.start ? r.end : r.start;
-    if (existing.some(e => e.title === r.title && e.start === r.start)) { dup++; return; }
-    const ne = { id: 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), title: r.title, start: r.start, end, time: '', place: r.place, notes: r.notes, cat: r.cat, type: r.type, color: '' };
-    USER.push(ne); newOnes.push(ne);
-    added++;
-  });
-  if (newOnes.length) persist(newOnes);
-  const cats = new Set(sel.map(r => r.cat)); cats.forEach(c => { PREFS.cats[c] = true; }); renderFilters();
-  if (added) { const first = sel.map(r => r.start).sort()[0]; S.anchor = parse(first); }
-  ROWS = ROWS.filter(r => !r.inc); renderRows(); closeDlg($('#dlgImport')); render();
-  toast('تمت إضافة ' + added + ' موعد' + (dup ? ' (وتجاهل ' + dup + ' مكرر)' : ''));
-});
-
 /* ---------- الربط بالسيرفر (Supabase) — يعمل فقط عند وجود إعدادات STTF_CONFIG ---------- */
 const fromRow = r => ({ id: r.id, title: r.title, start: r.start_date, end: r.end_date, time: r.start_time || '', place: r.place || '', notes: r.notes || '', cat: r.cat, type: r.type || '', color: r.color || '', approx: !!r.approx, days: r.days || 0 });
 const toRow = e => ({ id: e.id, title: e.title, start_date: e.start, end_date: e.end, start_time: e.time || null, place: e.place || null, notes: e.notes || null, cat: e.cat, type: e.type || null, color: isHex(e.color) ? e.color : null, approx: !!e.approx, days: e.days || null });
@@ -2294,8 +2149,10 @@ if (SHARED && ADMIN) (function () {
   const ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
-  const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
-  const CHIPS = ['وش البطولات الجاية؟', 'فيه تعارضات في التقويم؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'أضف مواعيد من صورة أو PDF', 'وش اللي تتذكره عني؟'];
+  const THINK_TXT = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
+  const THINK_IMG = ['يقرأ الصورة…', 'يعدّ الصفوف…', 'يستخرج المواعيد صف صف…', 'يحوّل التواريخ…', 'يطابقها مع التقويم…', 'يراجع اللي فيه شك…', 'قرّب يخلص…'];
+  let THINK = THINK_TXT;
+  const CHIPS = ['وش البطولات الجاية؟', 'فيه تعارضات في التقويم؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'وش اللي تتذكره عني؟'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
@@ -2321,7 +2178,7 @@ if (SHARED && ADMIN) (function () {
     '<div id="aiMsgs" aria-live="polite"></div>' +
     '<form id="aiForm" autocomplete="off"><div id="aiImgPrev" hidden></div><div class="row">' +
     '<button type="button" class="ib" id="aiAttach" aria-label="إرفاق صورة أو PDF" title="إرفاق صورة جدول أو ملف PDF">' + ICON_IMG + '</button>' +
-    '<input type="file" id="aiFile" accept="image/*,application/pdf" hidden>' +
+    '<input type="file" id="aiFile" accept="image/*,application/pdf" multiple hidden>' +
     '<textarea id="aiText" rows="1" placeholder="اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع"></textarea>' +
     '<button type="submit" class="ib send" id="aiSend" aria-label="إرسال" title="إرسال">' + ICON_SEND + '</button>' +
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div>' +
@@ -2471,33 +2328,55 @@ if (SHARED && ADMIN) (function () {
       fr.readAsDataURL(file);
     });
   }
-  async function takeImage(file) {
-    if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) {
-      if (file.size > 10 * 1024 * 1024) { toast('ملف PDF كبير (أكثر من ١٠ ميغا) — صوّر الصفحة المطلوبة بدل'); return; }
-      try {
-        const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('تعذّر قراءة الملف')); fr.readAsDataURL(file); });
-        C.img = { b64: String(url).split(',')[1], media: 'application/pdf', url: '', thumb: '', pdf: true, name: file.name || 'ملف PDF' }; drawImg(); TA.focus();
-      } catch (e) { toast(e.message); }
-      return;
+  /* المرفقات: لين 8 صور أو ملفات PDF في الرسالة الوحدة (صفحات الجدول كلها مرة وحدة) */
+  const MAX_FILES = 8;
+  const isPdfFile = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+  async function oneFile(file) {
+    if (isPdfFile(file)) {
+      if (file.size > 10 * 1024 * 1024) throw new Error('ملف PDF كبير (أكثر من ١٠ ميغا) — صوّر الصفحات المطلوبة بدل');
+      const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('تعذّر قراءة الملف')); fr.readAsDataURL(file); });
+      return { b64: String(url).split(',')[1], media: 'application/pdf', url: '', thumb: '', pdf: true, name: file.name || 'ملف PDF' };
     }
-    if (!file || !/^image\//.test(file.type)) { toast('اختر صورة أو ملف PDF'); return; }
-    try {
-      const url = await shrink(file, 1800, 0.88), thumb = await shrink(file, 260, 0.6);
-      C.img = { b64: url.split(',')[1], media: 'image/jpeg', url, thumb }; drawImg(); TA.focus();
-    } catch (e) { toast(e.message); }
+    if (!/^image\//.test(file.type)) throw new Error('اختر صورة أو ملف PDF');
+    /* دقة عالية عشان الأرقام الصغيرة في الجداول تنقرأ صح */
+    let url = await shrink(file, 2400, 0.9);
+    if (url.length > 6.5e6) url = await shrink(file, 2000, 0.82);
+    const thumb = await shrink(file, 260, 0.6);
+    return { b64: url.split(',')[1], media: 'image/jpeg', url, thumb };
+  }
+  async function takeImage(list) {
+    const files = [...(list && list.length != null ? list : [list])].filter(Boolean);
+    if (!files.length) return;
+    const cur = C.img ? C.img.slice() : [];
+    let over = 0;
+    for (const f of files) {
+      if (cur.length >= MAX_FILES) { over++; continue; }
+      try { cur.push(await oneFile(f)); } catch (e) { toast(e.message); }
+    }
+    if (over) toast('أقصى شي ' + MAX_FILES + ' مرفقات في الرسالة');
+    C.img = cur.length ? cur : null; drawImg(); TA.focus();
   }
   function drawImg() {
     const p = $('#aiImgPrev');
     if (window.__aiSetMic) window.__aiSetMic();
     if (!C.img) { p.hidden = true; p.innerHTML = ''; return; }
-    p.hidden = false; p.innerHTML = (C.img.pdf ? '<span style="font-size:26px">📄</span><span>' + esc(C.img.name) + '</span>' : '<img alt="" src="' + C.img.url + '"><span>صورة مرفقة</span>') + '<button type="button" id="aiImgX">إزالة</button>';
-    $('#aiImgX').onclick = () => { C.img = null; drawImg(); };
+    const n = C.img.length;
+    p.hidden = false;
+    p.innerHTML = '<div class="th">' + C.img.map((f, i) => '<span class="it">' + (f.pdf ? '<span class="pdf">PDF</span>' : '<img alt="" src="' + f.thumb + '">') + '<button type="button" data-rm="' + i + '" aria-label="إزالة المرفق ' + (i + 1) + '">×</button></span>').join('') +
+      (n < MAX_FILES ? '<button type="button" class="more" id="aiImgMore" aria-label="أضف صفحة ثانية">＋</button>' : '') + '</div>' +
+      '<span class="lb">' + (n === 1 ? (C.img[0].pdf ? esc(C.img[0].name) : 'صورة مرفقة') : n + ' مرفقات') + ' — بقرأ كل المواعيد منها' + '</span>';
   }
+  $('#aiImgPrev').addEventListener('click', e => {
+    const rm = e.target.closest('[data-rm]');
+    if (rm) { C.img.splice(+rm.dataset.rm, 1); if (!C.img.length) C.img = null; drawImg(); return; }
+    if (e.target.closest('#aiImgMore')) $('#aiFile').click();
+  });
   $('#aiAttach').addEventListener('click', () => $('#aiFile').click());
-  $('#aiFile').addEventListener('change', e => { takeImage(e.target.files[0]); e.target.value = ''; });
-  TA.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type) || x.type === 'application/pdf'); if (f) { e.preventDefault(); takeImage(f); } });
-  P.addEventListener('dragover', e => e.preventDefault());
-  P.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) takeImage(f); });
+  $('#aiFile').addEventListener('change', e => { takeImage([...e.target.files]); e.target.value = ''; });
+  TA.addEventListener('paste', e => { const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(x => /^image\//.test(x.type) || x.type === 'application/pdf'); if (fs.length) { e.preventDefault(); takeImage(fs); } });
+  P.addEventListener('dragover', e => { e.preventDefault(); P.classList.add('aidrop'); });
+  P.addEventListener('dragleave', e => { if (e.target === P) P.classList.remove('aidrop'); });
+  P.addEventListener('drop', e => { e.preventDefault(); P.classList.remove('aidrop'); const fs = e.dataTransfer && [...e.dataTransfer.files]; if (fs && fs.length) takeImage(fs); });
 
   /* ===== التعديلات المقترحة ===== */
   const userById = id => USER.find(x => x.id === id);
@@ -2580,9 +2459,11 @@ if (SHARED && ADMIN) (function () {
     const ch = C.msgs[mi].changes[ci], st = ch._st || 'pending';
     const r = st === 'pending' ? resolve(ch) : (ch._snap || resolve(ch));
     const title = ch.action === 'add' ? (r.next ? r.next.title : clean(ch.title)) : (r.cur ? r.cur.title : (ch._title || clean(ch.title) || 'موعد غير معروف'));
-    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + (C.flash.has(mi + ':' + ci) ? ' flash' : '') + '" style="--i:' + ci + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span></div>';
+    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + (st === 'pending' && ch.doubt ? ' dbt' : '') + (C.flash.has(mi + ':' + ci) ? ' flash' : '') + '" style="--i:' + ci + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span></div>';
     if (r.bad) return h + (st === 'pending' ? '<div class="warn">ما ينفع يتطبّق: ' + esc(r.bad) + '</div>' : '<div class="st no">' + (st === 'skipped' ? '✕ ألغيته' : '—') + '</div>') + '</div>';
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
+    if (st === 'pending' && ch.src) h += '<div class="src"><span>من الصورة:</span> <bdi dir="auto">' + esc(ch.src) + '</bdi></div>';
+    if (st === 'pending' && ch.doubt) h += '<div class="warn doubt">🔎 تأكد: ' + esc(ch.doubt) + '</div>';
     if (st === 'pending') {
       const w = conflicts(r, ch); if (w) h += '<div class="warn">' + esc(w) + '</div>';
       h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button>' + (ch.action !== 'delete' ? '<button type="button" class="ed" data-act="edit" title="عدّل الاقتراح قبل ما تطبّقه">✏️ عدّل</button>' : '') + '<button type="button" data-act="skip">إلغاء</button></div>';
@@ -2658,6 +2539,7 @@ if (SHARED && ADMIN) (function () {
     const rt = e.target.closest('[data-retry]'); if (rt) { retry(+rt.dataset.retry); return; }
     const spk = e.target.closest('.aispk');
     if (spk) { const mi = +spk.dataset.mi; if (V.speaking === mi) stopSpeak(); else { unlockTTS(); speak(spokenFor(C.msgs[mi]), mi); } return; }
+    if (e.target.closest('.aicam')) { $('#aiFile').click(); return; }
     const chip = e.target.closest('.aichips button');
     if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.dataset.q || chip.textContent; send(); } return; }
     const all = e.target.closest('[data-all]');
@@ -2769,6 +2651,7 @@ if (SHARED && ADMIN) (function () {
         '<div class="aiwel"><div class="aib">' + hi + ' ' + lead +
         (nx ? '<button type="button" class="ainx2" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="bar"></span><span class="t"><b>' + esc(nx.title) + '</b><span>' + esc(shortRange(nx)) + (nx.place ? ' · ' + esc(shortPlace(nx.place)) : '') + '</span></span></button>' : '<br>') +
         'وش تبي نسوي؟ ' + (SR ? 'تقدر تكتب، تتكلم، أو ترسل صورة جدول.' : 'اكتب طلبك أو أرسل صورة جدول.') +
+        '<button type="button" class="aicam" data-img="1"><span class="ic">' + ICON_IMG + '</span><span class="t"><b>أضف مواعيد من صورة</b><span>جدول، تعميم، لقطة واتساب، أو PDF — ولو أكثر من صفحة</span></span></button>' +
         (SR ? '' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') +
         '</div><div class="av">' + ICON_SPARK + '</div></div>' +
         '<div class="aichips qr">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-q="' + esc(c) + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
@@ -2779,7 +2662,7 @@ if (SHARED && ADMIN) (function () {
     C.msgs.forEach((m, mi) => {
       const nw = mi >= C.seen ? (mi === C.noPop ? ' new nopop' : ' new') : ''; if (nw) fresh = true;
       if (m.role === 'user') {
-        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
+        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? ((m.thumbs && m.thumbs.length) ? '<span class="aithumbs">' + m.thumbs.map(t => t ? '<img alt="صورة مرفقة" src="' + t + '">' : '<span class="pdf">PDF</span>').join('') + '</span>' : m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
         return;
       }
       const chs = m.changes || [];
@@ -2809,7 +2692,7 @@ if (SHARED && ADMIN) (function () {
   function historyFor() {
     return C.msgs.filter(m => !m.err).slice(-30).map(m => {
       let t = m.text || '';
-      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + (m.pdf ? '[أرفقت ملف PDF]' : '[أرفقت صورة جدول]');
+      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + (m.nImg > 1 ? '[أرفقت ' + m.nImg + ' صور/ملفات]' : m.pdf ? '[أرفقت ملف PDF]' : '[أرفقت صورة جدول]');
       if (m.role === 'assistant' && (m.changes || []).length) {
         const ST = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
         t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
@@ -2826,16 +2709,17 @@ if (SHARED && ADMIN) (function () {
     if (C.busy || (!text && !img)) return;
     if (!img && quickCommand(text, voice)) { TA.value = ''; autoSize(); setMic(); return; }
     const hist = historyFor();
-    C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', pdf: !!(img && img.pdf), pdfName: img && img.pdf ? img.name : '', voice, at: Date.now() });
+    C.msgs.push({ role: 'user', text, img: !!img, thumbs: img ? img.map(f => f.thumb) : [], nImg: img ? img.length : 0, pdf: !!(img && img.length === 1 && img[0].pdf), pdfName: img && img.length === 1 && img[0].pdf ? img[0].name : '', voice, at: Date.now() });
     TA.value = ''; autoSize(); C.img = null; drawImg(); setMic();
+    THINK = img ? THINK_IMG : THINK_TXT;
     C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; C.partial = ''; $('#aiSend').disabled = true; save(); drawMsgs();
     clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
     try {
       const body = { action: 'chat', text, history: hist };
       const vw = $('#periodTitle') && $('#periodTitle').textContent.trim(); if (vw) body.view = vw;
       if (voice) body.voice = true;
-      if (img) body.image = { data: img.b64, media: img.media };
-      const j = await apiStream(body, 150000, C.ctl, onStream);
+      if (img) body.images = img.map(f => ({ data: f.b64, media: f.media }));
+      const j = await apiStream(body, img ? 270000 : 150000, C.ctl, onStream);
       const changes = (Array.isArray(j.changes) ? j.changes : []).filter(c => c && ['add', 'update', 'delete'].includes(c.action));
       const refs = (Array.isArray(j.refs) ? j.refs : []).filter(x => typeof x === 'string').slice(0, 8);
       const sugs = (Array.isArray(j.suggestions) ? j.suggestions : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 40)).slice(0, 3);
