@@ -264,15 +264,17 @@ select,input[type=text],input[type=date],input[type=time],input[type=password],i
 [data-theme="b"] select,[data-theme="b"] input,[data-theme="b"] textarea{border-radius:12px}
 
 /* التذييل المميز */
-footer.credit{position:relative;overflow:hidden;background:linear-gradient(120deg,#16313A,#1A4A4E 60%,#1B8A4B);color:#fff;padding:24px 12px calc(24px + env(safe-area-inset-bottom));text-align:center;margin-top:10px;border-radius:26px 26px 0 0}
+footer.credit{position:relative;overflow:hidden;background:linear-gradient(120deg,#16313A,#1A4A4E 60%,#1B8A4B);color:#fff;padding:30px 16px calc(30px + env(safe-area-inset-bottom));text-align:center;margin-top:14px;border-radius:28px 28px 0 0;transition:padding .3s}
+body.has-fab footer.credit{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 footer.credit::before,footer.credit::after{content:"";position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.22),rgba(255,255,255,0) 65%);pointer-events:none}
 footer.credit::before{width:120px;height:120px;right:6%;top:-50px;animation:float 7s ease-in-out infinite}
 footer.credit::after{width:70px;height:70px;left:8%;bottom:-24px;animation:float 5s ease-in-out infinite reverse}
-.cr-in{position:relative;display:inline-flex;align-items:baseline;gap:8px;flex-wrap:wrap;justify-content:center;opacity:0;transform:translateY(16px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.cr-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transform:translateY(16px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
 footer.in .cr-in{opacity:1;transform:none}
-.cr-lbl{font-size:14px;opacity:.85}
-.cr-name{font-size:21px;font-weight:700;background:linear-gradient(90deg,#fff 0%,#8BE3B0 25%,#fff 50%,#8BE3B0 75%,#fff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
-.cr-line{display:block;height:3px;width:0;margin:12px auto 0;border-radius:3px;background:linear-gradient(90deg,transparent,#8BE3B0,transparent);transition:width 1.1s .3s ease}
+.cr-lbl{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;letter-spacing:.3px;color:#CFEFDC;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:4px 12px;border-radius:999px}
+.cr-lbl::before{content:"";width:7px;height:7px;border-radius:50%;background:#8BE3B0;box-shadow:0 0 0 3px rgba(139,227,176,.22)}
+.cr-name{font-size:23px;line-height:1.35;font-weight:700;background:linear-gradient(90deg,#fff 0%,#8BE3B0 25%,#fff 50%,#8BE3B0 75%,#fff 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+.cr-line{position:relative;display:block;height:3px;width:0;margin:14px auto 0;border-radius:3px;background:linear-gradient(90deg,transparent,#8BE3B0,transparent);transition:width 1.1s .3s ease}
 footer.in .cr-line{width:min(280px,60%)}
 @keyframes shine{to{background-position:-200% center}}
 @keyframes float{50%{transform:translate(14px,16px)}}
@@ -848,6 +850,10 @@ body.ai-anim{transition:padding-left .34s cubic-bezier(.2,.8,.2,1)}
 #aiFab{animation:aiPop .55s cubic-bezier(.3,1.45,.5,1) backwards}
 #aiFab .dot{animation:aiPop .4s cubic-bezier(.3,1.6,.5,1) both}
 body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
+#aiFab{transition:transform .2s,box-shadow .3s,opacity .2s,padding .3s,gap .3s}
+#aiFab span:not(.dot){display:inline-block;max-width:90px;overflow:hidden;white-space:nowrap;transition:max-width .3s,opacity .2s}
+body.fab-dock #aiFab{padding:0 17px;gap:0;box-shadow:0 0 0 3px rgba(255,255,255,.22),0 10px 24px rgba(0,0,0,.3)}
+body.fab-dock #aiFab span:not(.dot){max-width:0;opacity:0}
 @keyframes aiIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes aiFade{from{opacity:0}to{opacity:1}}
 @keyframes aiPop{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
@@ -1056,7 +1062,7 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
   </section>
 </main>
 
-<footer class="credit" id="credit"><div class="cr-in"><span class="cr-lbl">تصميم وبرمجة:</span> <span class="cr-name">المبرمج سعود الحمد</span></div><span class="cr-line"></span></footer>
+<footer class="credit" id="credit"><div class="cr-in"><span class="cr-lbl">تصميم وبرمجة</span><span class="cr-name">المبرمج سعود الحمد</span></div><span class="cr-line"></span></footer>
 
 <div id="printSheet"></div>
 <div id="toasts" aria-live="assertive"></div>
@@ -2370,6 +2376,8 @@ if (SHARED && ADMIN) (function () {
   fab.innerHTML = ICON_CHAT + '<span>المساعد</span>';
   fab.style.animationDelay = document.body.classList.contains('intro') ? '2.7s' : '.3s';
   document.body.append(fab);
+  document.body.classList.add('has-fab');
+  if ('IntersectionObserver' in window) new IntersectionObserver(en => { en.forEach(x => document.body.classList.toggle('fab-dock', x.isIntersecting)); }, { threshold: .05 }).observe($('#credit'));
   const P = document.createElement('section');
   P.id = 'aiPanel'; P.hidden = true; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'المساعد');
   P.innerHTML =
