@@ -567,6 +567,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aic .acts{display:flex;gap:8px;margin-top:10px}
 .aic .acts button,.aiall button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 13.5px var(--font);cursor:pointer}
 .aic .acts .ok,.aiall .ok{background:#1B8A4B;border-color:#1B8A4B;color:#fff}
+.aic .acts .ed{flex:0 0 auto;padding:0 12px}
+.aimem{margin-top:6px;font-size:12px;color:var(--muted);background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:6px 10px}
 .aic .acts .ok.del{background:#C92A2A;border-color:#C92A2A}
 .aic .acts button:disabled,.aiall button:disabled{opacity:.55;cursor:default}
 .aic .st{margin-top:8px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -1458,6 +1460,7 @@ $('#editForm').addEventListener('submit', ev => {
   delete obj.builtin;
   if (i >= 0) USER[i] = obj; else USER.push(obj);
   persist(obj);
+  if (window.__aiEditHook) { const hk = window.__aiEditHook; window.__aiEditHook = null; try { hk(obj); } catch (e) {} }
   closeDlg($('#dlgEdit'));
   if (S.view !== 'list') S.anchor = parse(s);
   render(); toast(i >= 0 ? 'تم تحديث الموعد' : 'تمت إضافة الموعد');
@@ -1979,7 +1982,7 @@ if (SHARED && ADMIN) (function () {
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
   const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
-  const CHIPS = ['وش البطولات الجاية؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'فيه تعارضات في التقويم؟', 'أضف مواعيد من صورة'];
+  const CHIPS = ['وش البطولات الجاية؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'فيه تعارضات في التقويم؟', 'وش اللي تتذكره عني؟', 'أضف مواعيد من صورة أو PDF'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
@@ -2004,8 +2007,8 @@ if (SHARED && ADMIN) (function () {
     '<div id="aiModel" hidden></div>' +
     '<div id="aiMsgs" aria-live="polite"></div>' +
     '<form id="aiForm" autocomplete="off"><div id="aiImgPrev" hidden></div><div class="row">' +
-    '<button type="button" class="ib" id="aiAttach" aria-label="إرفاق صورة جدول" title="إرفاق صورة جدول">' + ICON_IMG + '</button>' +
-    '<input type="file" id="aiFile" accept="image/*" hidden>' +
+    '<button type="button" class="ib" id="aiAttach" aria-label="إرفاق صورة أو PDF" title="إرفاق صورة جدول أو ملف PDF">' + ICON_IMG + '</button>' +
+    '<input type="file" id="aiFile" accept="image/*,application/pdf" hidden>' +
     '<textarea id="aiText" rows="1" placeholder="اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع"></textarea>' +
     '<button type="submit" class="ib send" id="aiSend" aria-label="إرسال" title="إرسال">' + ICON_SEND + '</button>' +
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div>' +
@@ -2154,7 +2157,15 @@ if (SHARED && ADMIN) (function () {
     });
   }
   async function takeImage(file) {
-    if (!file || !/^image\//.test(file.type)) { toast('اختر ملف صورة'); return; }
+    if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) {
+      if (file.size > 10 * 1024 * 1024) { toast('ملف PDF كبير (أكثر من ١٠ ميغا) — صوّر الصفحة المطلوبة بدل'); return; }
+      try {
+        const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('تعذّر قراءة الملف')); fr.readAsDataURL(file); });
+        C.img = { b64: String(url).split(',')[1], media: 'application/pdf', url: '', thumb: '', pdf: true, name: file.name || 'ملف PDF' }; drawImg(); TA.focus();
+      } catch (e) { toast(e.message); }
+      return;
+    }
+    if (!file || !/^image\//.test(file.type)) { toast('اختر صورة أو ملف PDF'); return; }
     try {
       const url = await shrink(file, 1800, 0.88), thumb = await shrink(file, 260, 0.6);
       C.img = { b64: url.split(',')[1], media: 'image/jpeg', url, thumb }; drawImg(); TA.focus();
@@ -2164,12 +2175,12 @@ if (SHARED && ADMIN) (function () {
     const p = $('#aiImgPrev');
     if (window.__aiSetMic) window.__aiSetMic();
     if (!C.img) { p.hidden = true; p.innerHTML = ''; return; }
-    p.hidden = false; p.innerHTML = '<img alt="" src="' + C.img.url + '"><span>صورة مرفقة</span><button type="button" id="aiImgX">إزالة</button>';
+    p.hidden = false; p.innerHTML = (C.img.pdf ? '<span style="font-size:26px">📄</span><span>' + esc(C.img.name) + '</span>' : '<img alt="" src="' + C.img.url + '"><span>صورة مرفقة</span>') + '<button type="button" id="aiImgX">إزالة</button>';
     $('#aiImgX').onclick = () => { C.img = null; drawImg(); };
   }
   $('#aiAttach').addEventListener('click', () => $('#aiFile').click());
   $('#aiFile').addEventListener('change', e => { takeImage(e.target.files[0]); e.target.value = ''; });
-  TA.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); takeImage(f); } });
+  TA.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type) || x.type === 'application/pdf'); if (f) { e.preventDefault(); takeImage(f); } });
   P.addEventListener('dragover', e => e.preventDefault());
   P.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) takeImage(f); });
 
@@ -2259,7 +2270,7 @@ if (SHARED && ADMIN) (function () {
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
     if (st === 'pending') {
       const w = conflicts(r, ch); if (w) h += '<div class="warn">' + esc(w) + '</div>';
-      h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button><button type="button" data-act="skip">إلغاء</button></div>';
+      h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button>' + (ch.action !== 'delete' ? '<button type="button" class="ed" data-act="edit" title="عدّل الاقتراح قبل ما تطبّقه">✏️ عدّل</button>' : '') + '<button type="button" data-act="skip">إلغاء</button></div>';
     } else if (st === 'applied') h += '<div class="st ok">✓ تم التطبيق' + (ch._undo ? '<button type="button" data-act="undo">تراجع</button>' : '') + '</div>';
     else if (st === 'undone') h += '<div class="st no">↩︎ تم التراجع</div>';
     else h += '<div class="st no">✕ ألغيته</div>';
@@ -2339,10 +2350,33 @@ if (SHARED && ADMIN) (function () {
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
     const card = b.closest('.aic'), mi = +card.dataset.mi, ci = +card.dataset.ci, ch = C.msgs[mi].changes[ci];
     if (b.dataset.act === 'apply') applyChanges([{ mi, ci }]);
+    else if (b.dataset.act === 'edit') editChange(mi, ci);
     else if (b.dataset.act === 'undo') undo([{ mi, ci }]);
     else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
+  /* «عدّل»: يفتح نافذة الموعد معبّأة بالاقتراح، ولما يحفظ تنحسب البطاقة «مطبّقة» مع إمكانية التراجع */
+  function editChange(mi, ci) {
+    const ch = C.msgs[mi].changes[ci], r = resolve(ch); if (r.bad || !r.next) return;
+    const n = r.next;
+    openEdit(ch.action === 'update' ? ch.id : null, n.start);
+    $('#editTitle').textContent = 'راجع الاقتراح وعدّله';
+    $('#fTitle').value = n.title || '';
+    fillSelect($('#fCat'), catPairs(), n.cat);
+    fillSelect($('#fType'), typePairs(n.cat), typesFor(n.cat)[n.type] ? n.type : '');
+    $('#fStart').value = n.start; $('#fEnd').value = n.end;
+    $('#fTime').value = n.time || ''; $('#fPlace').value = n.place || ''; $('#fNotes').value = n.notes || '';
+    if (!isHex(n.color)) $('#fColor').value = defaultColor();
+    $('#btnDel').hidden = true; updHijriHint();
+    const prev = ch.action === 'update' ? Object.assign({}, r.cur) : null;
+    window.__aiEditHook = obj => {
+      ch._snap = { cur: prev, next: Object.assign({}, obj) };
+      ch._undo = prev ? { kind: 'update', prev } : { kind: 'add', id: obj.id };
+      ch._st = 'applied'; C.flash.add(mi + ':' + ci); C.lastApplied = [{ mi, ci }];
+      save(); setTimeout(() => { refreshGhosts(); drawMsgs(false); }, 0);
+    };
+  }
+  $('#dlgEdit').addEventListener('close', () => { setTimeout(() => { window.__aiEditHook = null; }, 0); });
   /* يفتح الموعد في التقويم (وعلى الجوال يسكّر اللوحة عشان يبان) */
   function goRef(id) {
     const ev = findEvent(id); if (!ev) { toast('ما لقيت الموعد — يمكن انحذف'); return; }
@@ -2413,7 +2447,7 @@ if (SHARED && ADMIN) (function () {
     if (!C.msgs.length && !C.busy) {
       const nx = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' }).find(e => e.end >= iso(today()));
       const nd = nx ? diffDays(today(), parse(nx.start)) : 0;
-      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
+      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول أو ملف PDF، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
         CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
       return;
     }
@@ -2421,11 +2455,12 @@ if (SHARED && ADMIN) (function () {
     C.msgs.forEach((m, mi) => {
       const nw = mi >= C.seen ? (mi === C.noPop ? ' new nopop' : ' new') : ''; if (nw) fresh = true;
       if (m.role === 'user') {
-        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">🖼️ صورة مرفقة</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
+        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
         return;
       }
       const chs = m.changes || [];
       h += '<div class="aiw a' + nw + '" style="--n:' + chs.length + '"><div class="aib' + (m.err ? ' err' : '') + '">' + fmtText(m.text || '') + '</div>';
+      if (m.mem) h += '<div class="aimem">🧠 ' + esc(m.mem) + '</div>';
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       const pend = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad).length;
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button><button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
@@ -2450,7 +2485,7 @@ if (SHARED && ADMIN) (function () {
   function historyFor() {
     return C.msgs.filter(m => !m.err).slice(-30).map(m => {
       let t = m.text || '';
-      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + '[أرفقت صورة جدول]';
+      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + (m.pdf ? '[أرفقت ملف PDF]' : '[أرفقت صورة جدول]');
       if (m.role === 'assistant' && (m.changes || []).length) {
         const ST = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
         t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
@@ -2467,7 +2502,7 @@ if (SHARED && ADMIN) (function () {
     if (C.busy || (!text && !img)) return;
     if (!img && quickCommand(text, voice)) { TA.value = ''; autoSize(); setMic(); return; }
     const hist = historyFor();
-    C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', voice, at: Date.now() });
+    C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', pdf: !!(img && img.pdf), pdfName: img && img.pdf ? img.name : '', voice, at: Date.now() });
     TA.value = ''; autoSize(); C.img = null; drawImg(); setMic();
     C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; C.partial = ''; $('#aiSend').disabled = true; save(); drawMsgs();
     clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
@@ -2482,7 +2517,7 @@ if (SHARED && ADMIN) (function () {
       const sugs = (Array.isArray(j.suggestions) ? j.suggestions : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 40)).slice(0, 3);
       const share = typeof j.share === 'string' && j.share.trim() ? j.share.trim().slice(0, 4000) : '';
       if (C.partial) C.noPop = C.msgs.length;
-      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, model: j.model || '', at: Date.now() });
+      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
       C.lastImg = null;
     } catch (e) {
       if (e.message === '__stopped') {
