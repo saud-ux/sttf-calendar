@@ -12,6 +12,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="مواعيد الاتحاد">
 <meta name="description" content="البرنامج الزمني للاتحاد السعودي لكرة الطاولة — موسم 2026 / 2027">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="الاتحاد السعودي لكرة الطاولة">
+<meta property="og:title" content="البرنامج الزمني للاتحاد السعودي لكرة الطاولة — موسم 2026/2027">
+<meta property="og:description" content="كل البطولات والدوريات ومواعيدها بالميلادي والهجري، مع إمكانية إضافتها لتقويم جوالك.">
+<meta property="og:url" content="https://sttf-calendar.vercel.app/">
+<meta property="og:image" content="https://sttf-calendar.vercel.app/icons/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="شعار الاتحاد السعودي لكرة الطاولة — البرنامج الزمني لموسم 2026/2027">
+<meta property="og:locale" content="ar_SA">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sttf-calendar.vercel.app/icons/og.jpg">
 <script>
 /* إعدادات الربط بالسيرفر (مفاتيح عامة — آمنة للنشر) */
 window.STTF_CONFIG = {
@@ -152,6 +165,10 @@ body.viewonly #dlgDay .df{display:none}
 .dnum{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
 .dnum .m{font-weight:700;font-size:15px}
 .dnum .o{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.day .ml{font-size:10.5px;font-weight:700;color:#1B8A4B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
+.day .ml .s{display:none}
+@media (prefers-color-scheme:dark){.day .ml{color:#6FD39A}}
+@media (max-width:760px){.day .ml{font-size:9px}.day .ml .f{display:none}.day .ml .s{display:inline}}
 .bars{display:flex;flex-direction:column}
 .ev{display:block;font-size:11.5px;line-height:1.45;padding:2px 6px;border-radius:5px;background:var(--c);color:var(--f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-weight:600}
 .ev.cs{border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-6px;padding-inline-start:12px}
@@ -333,6 +350,18 @@ dialog[open]::backdrop{animation:fadeIn .25s ease-out}
 /* النوافذ */
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 30px);background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35)}
 dialog.wide{width:min(980px,calc(100vw - 20px))}
+#logBody{display:flex;flex-direction:column;gap:8px;min-height:120px}
+#logBody .lgd{font-weight:700;color:var(--muted);font-size:13px;margin:8px 2px 0}
+#logBody .lgi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:start;background:var(--card)}
+#logBody .lgi.undone{opacity:.55}
+#logBody .lgt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+#logBody .lgt small{font-weight:400;color:var(--muted)}
+#logBody .lgb{font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:999px;color:#fff;background:#1971C2}
+#logBody .lgb.add{background:#1B8A4B}#logBody .lgb.del{background:#C92A2A}#logBody .lgb.mv{background:#E8590C}
+#logBody .lgr{grid-column:1/-1;font-size:13px;color:var(--text);display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+#logBody .lgr .k{color:var(--muted)}#logBody .lgr .old{text-decoration:line-through;color:var(--muted)}
+#logBody .lgi .btn{grid-row:1;grid-column:2;white-space:nowrap}
+#logBody .empty{text-align:center;color:var(--muted);padding:30px 10px}
 dialog::backdrop{background:rgba(10,25,30,.55)}
 .dh{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
 .dh h3{margin:0;font-size:17px}
@@ -763,6 +792,7 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
     </div>
     <div class="hdr-act">
       <button class="btn ghost edit-only" id="btnImport" type="button">📷 <span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></button>
+      <button class="btn ghost edit-only" id="btnLog" type="button" title="سجل التعديلات">🕘<span class="lg"> السجل</span></button>
       <button class="btn primary edit-only" id="btnAdd" type="button">＋ <span class="lg">إضافة </span>موعد</button>
     </div>
   </div>
@@ -828,6 +858,13 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
   <div class="dh"><h3>تفاصيل الموعد</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
   <div class="db" id="detBody"></div>
   <div class="df" id="detFoot"></div>
+</dialog>
+
+<!-- سجل التعديلات (الإدارة فقط) -->
+<dialog id="dlgLog" class="wide">
+  <div class="dh"><h3>🕘 سجل التعديلات</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+  <div class="db" id="logBody"></div>
+  <div class="df"><button class="btn" type="button" id="logMore" hidden>عرض أقدم</button><small style="color:var(--muted);align-self:center">كل إضافة أو تعديل أو حذف ينحفظ هنا، وتقدر ترجّعه بضغطة</small></div>
 </dialog>
 
 <!-- نافذة اليوم -->
@@ -992,7 +1029,7 @@ const CAT_KEYS = Object.keys(CATS);
 const CFG = (window.STTF_CONFIG && window.STTF_CONFIG.supabaseUrl && window.STTF_CONFIG.supabaseKey) ? window.STTF_CONFIG : null;
 const SHARED = !!CFG;
 let ADMIN = false, CAN_EDIT = true;
-const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', fn: b + '/functions/v1/sttf-push', admin: b + '/functions/v1/sttf-admin', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
+const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', admin: b + '/functions/v1/sttf-admin', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
 
 /* ---------- أدوات عامة ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1215,6 +1252,8 @@ function evBar(e, k) {
   return '<div class="' + c.join(' ') + '" data-id="' + esc(e.id) + '" data-date="' + k + '" style="--c:' + e.bg + ';--f:' + e.fg + '" title="' + esc(e.title) + '" role="button" tabindex="0">' + (e.cat === 'para' ? PARA_MARK : '') + esc(e.title) + '</div>';
 }
 
+/* أسماء الأشهر الطويلة مختصرة للجوال */
+const shortMon = t => String(t).replace('جمادى الأولى', 'جمادى ١').replace('جمادى الآخرة', 'جمادى ٢').replace('ربيع الأول', 'ربيع ١').replace('ربيع الآخر', 'ربيع ٢').replace('ذو القعدة', 'ذو القعدة').replace('ذو الحجة', 'ذو الحجة');
 function renderMonth() {
   const r = monthRange(), first = r.first, last = r.last;
   const gs = addDays(first, -first.getDay()), ge = addDays(last, 6 - last.getDay());
@@ -1228,7 +1267,7 @@ function renderMonth() {
     const evs = (gidx[k] || []).concat(idx[k] || []);
     let bars = evs.slice(0, 3).map(e => evBar(e, k)).join('');
     if (evs.length > 3) bars += '<button type="button" class="more" data-day="' + k + '">+' + (evs.length - 3) + ' أخرى</button>';
-    h += '<div class="day' + (out ? ' out' : '') + (we ? ' we' : '') + (k === tk ? ' today' : '') + '" data-date="' + k + '" title="' + esc(fG.format(d) + ' — ' + fH.format(d)) + '"><div class="dnum"><span class="m">' + main + '</span><span class="o">' + (lbl ? esc(lbl) + ' ' : '') + sub + '</span></div><div class="bars">' + bars + '</div></div>';
+    h += '<div class="day' + (out ? ' out' : '') + (we ? ' we' : '') + (k === tk ? ' today' : '') + '" data-date="' + k + '" title="' + esc(fG.format(d) + ' — ' + fH.format(d)) + '"><div class="dnum"><span class="m">' + main + '</span><span class="o">' + sub + '</span></div>' + (lbl ? '<div class="ml"><span class="f">' + esc(lbl) + '</span><span class="s">' + esc(shortMon(lbl)) + '</span></div>' : '') + '<div class="bars">' + bars + '</div></div>';
   }
   h += '</div><p class="hint">' + (CAN_EDIT ? 'اضغط على يوم فاضي لإضافة موعد، أو على يوم فيه مواعيد لعرضها · اسحب الموعد وأفلته على يوم آخر لنقله · في الجوال: اضغط مطوّلاً على الموعد ثم اسحبه، ومرّر الشاشة يميناً أو يساراً لتغيير الشهر' : 'اضغط على أي يوم أو موعد لعرض تفاصيله · مرّر الشاشة يميناً أو يساراً لتغيير الشهر') + '</p>';
   VIEW.innerHTML = '<div class="vwrap">' + h + '</div>'; VIEW.dataset.mode = 'month';
@@ -1853,6 +1892,78 @@ async function remote(kind, payload) {
 function persist(evs) { if (SHARED) { LS.set('sttf.shared', USER); remote('upsert', evs); } else saveUser(); }
 function persistDel(id) { if (SHARED) { LS.set('sttf.shared', USER); remote('del', id); } else saveUser(); }
 
+/* ---------- سجل التعديلات (الإدارة فقط) ---------- */
+const LOGF = [['title', 'العنوان'], ['date', 'التاريخ'], ['start_time', 'الوقت'], ['place', 'المكان'], ['cat', 'التصنيف'], ['type', 'النوع'], ['notes', 'ملاحظات']];
+const LOG = { rows: [], limit: 60, done: new Set() };
+async function adminCall(body) {
+  const r = await fetch(API.admin, { method: 'POST', headers: Object.assign({ 'x-admin-key': LS.get('sttf.adminkey', '') }, API.h), body: JSON.stringify(body) });
+  let j = null; try { j = await r.json(); } catch (e) {}
+  if (r.status === 403) throw new Error('انتهت صلاحية وضع الإدارة — افتح رابط الإدارة من جديد');
+  if (!r.ok) throw new Error((j && j.error) || 'تعذّر الاتصال');
+  return j || {};
+}
+function logVal(row, k) {
+  if (!row) return '';
+  if (k === 'date') return isIso(row.start_date) ? shortRange({ start: row.start_date, end: row.end_date || row.start_date }) + ' ' + parse(row.start_date).getFullYear() : '';
+  if (k === 'cat') return CATS[row.cat] ? CATS[row.cat].short : (row.cat || '');
+  if (k === 'type') { const T = typesFor(row.cat)[row.type]; return T ? T.label : (row.type || ''); }
+  return row[k] == null ? '' : String(row[k]);
+}
+function logWhen(ts) {
+  const d = new Date(ts), m = Math.round((Date.now() - d) / 60000);
+  if (m < 1) return 'الحين';
+  if (m < 60) return 'قبل ' + m + (m <= 10 ? ' دقايق' : ' دقيقة');
+  return new Intl.DateTimeFormat('ar-SA-u-nu-latn', { hour: 'numeric', minute: '2-digit' }).format(d);
+}
+function logDay(ts) {
+  const d = new Date(ts), t = today(), k = iso(d);
+  if (k === iso(t)) return 'اليوم';
+  if (k === iso(addDays(t, -1))) return 'أمس';
+  return fG.format(d);
+}
+function drawLog() {
+  const B = $('#logBody');
+  if (!LOG.rows.length) { B.innerHTML = '<div class="empty">ما فيه تعديلات مسجّلة للحين.<br>من الحين ورايح أي إضافة أو تعديل أو حذف بيظهر هنا.</div>'; return; }
+  let h = '', day = '';
+  LOG.rows.forEach(e => {
+    const dd = logDay(e.at); if (dd !== day) { day = dd; h += '<div class="lgd">' + esc(dd) + '</div>'; }
+    const o = e.old_row, n = e.new_row, row = n || o || {};
+    const moved = e.action === 'update' && o && n && (o.start_date !== n.start_date || o.end_date !== n.end_date);
+    const bdg = e.action === 'insert' ? '<span class="lgb add">إضافة</span>' : e.action === 'delete' ? '<span class="lgb del">حذف</span>' : moved ? '<span class="lgb mv">نقل موعد</span>' : '<span class="lgb">تعديل</span>';
+    let rows = '';
+    if (e.action === 'update') LOGF.forEach(([k, l]) => { const a = logVal(o, k), b = logVal(n, k); if (a !== b) rows += '<span class="k">' + l + '</span><span>' + (a ? '<bdi class="old">' + esc(a) + '</bdi> ← ' : '') + '<bdi>' + esc(b || '—') + '</bdi></span>'; });
+    else { rows += '<span class="k">التاريخ</span><span>' + esc(logVal(row, 'date')) + '</span>'; if (row.place) rows += '<span class="k">المكان</span><span>' + esc(row.place) + '</span>'; }
+    const done = LOG.done.has(e.id);
+    const lbl = e.action === 'insert' ? '↩️ تراجع (احذفه)' : e.action === 'delete' ? '↩️ استرجعه' : '↩️ رجّعه مثل ما كان';
+    h += '<div class="lgi' + (done ? ' undone' : '') + '"><div class="lgt">' + bdg + '<span>' + esc(row.title || e.event_id) + '</span><small>' + esc(logWhen(e.at)) + '</small></div>' +
+      (done ? '<small class="btn sm" style="cursor:default">✓ رجّعته</small>' : '<button type="button" class="btn sm" data-restore="' + e.id + '">' + lbl + '</button>') +
+      '<div class="lgr">' + rows + '</div></div>';
+  });
+  B.innerHTML = h;
+  $('#logMore').hidden = LOG.rows.length < LOG.limit || LOG.limit >= 300;
+}
+async function loadLog() {
+  const B = $('#logBody'); if (!LOG.rows.length) B.innerHTML = '<div class="empty">لحظة…</div>';
+  try { const j = await adminCall({ action: 'log', limit: LOG.limit }); LOG.rows = Array.isArray(j.log) ? j.log : []; drawLog(); }
+  catch (e) { B.innerHTML = '<div class="empty">' + esc(e.message || 'تعذّر تحميل السجل') + '</div>'; }
+}
+if (SHARED && ADMIN) {
+  $('#btnLog').addEventListener('click', () => { LOG.limit = 60; openDlg($('#dlgLog')); loadLog(); });
+  $('#logMore').addEventListener('click', () => { LOG.limit = Math.min(300, LOG.limit + 100); loadLog(); });
+  $('#logBody').addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-restore]'); if (!b) return;
+    const e = LOG.rows.find(x => String(x.id) === b.dataset.restore); if (!e) return;
+    const t = (e.new_row || e.old_row || {}).title || '';
+    const msg = e.action === 'insert' ? 'تحذف «' + t + '»؟ (انضاف في هذا التغيير)' : e.action === 'delete' ? 'ترجّع «' + t + '» للتقويم؟' : 'ترجّع «' + t + '» مثل ما كان قبل هذا التعديل؟';
+    if (!(await ask(msg + ' — بيتغيّر عند الجميع', 'نعم، رجّعه'))) return;
+    b.disabled = true; b.textContent = 'لحظة…';
+    try {
+      await adminCall({ action: 'restore', log_id: e.id });
+      LOG.done.add(e.id); SYNC.sig = ''; await pullShared(); await loadLog(); toast('تم الاسترجاع ✓');
+    } catch (err) { toast(err.message || 'تعذّر الاسترجاع'); drawLog(); }
+  });
+} else { const bl = $('#btnLog'); if (bl) bl.remove(); }
+
 /* ---------- العمل بدون إنترنت (Service Worker) ---------- */
 async function initSW() {
   if (!SHARED || !('serviceWorker' in navigator) || !window.isSecureContext) return;
@@ -1861,7 +1972,6 @@ async function initSW() {
     /* أُزيلت التنبيهات: إلغاء أي اشتراك إشعارات قديم على هذا الجهاز */
     const sub = reg.pushManager && await reg.pushManager.getSubscription();
     if (sub) {
-      try { await fetch(API.fn, { method: 'POST', headers: API.h, body: JSON.stringify({ action: 'unsubscribe', endpoint: sub.endpoint }) }); } catch (e) {}
       await sub.unsubscribe();
     }
   } catch (e) {}
