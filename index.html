@@ -376,6 +376,56 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .form label.full{grid-column:1/-1}
 .form input,.form select,.form textarea{color:var(--text);font-weight:400;width:100%}
 .form input[type=color]{height:40px;padding:2px;border:1px solid var(--line);border-radius:var(--btn-r);background:var(--card)}
+/* ===== نافذة إضافة/تعديل موعد ===== */
+.vh{position:absolute!important;width:1px!important;height:1px!important;opacity:0;pointer-events:none;overflow:hidden;clip:rect(0 0 0 0)}
+#editForm .form{gap:14px 10px}
+#editForm .form>*{min-width:0}
+#editForm .lb{font-size:12.5px;color:var(--muted);font-weight:700}
+#editForm .lb small{font-weight:400}
+#editForm .fs{display:flex;flex-direction:column;gap:6px;position:relative}
+#editForm input[type=date],#editForm input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;width:100%;min-height:44px;line-height:1.2;text-align:right}
+#editForm input::-webkit-date-and-time-value{text-align:right}
+#editForm input[type=text],#editForm textarea{min-height:44px}
+#editForm .tw{position:relative;display:block}
+#editForm .tw input{padding-inline-start:34px;font-size:16px;font-weight:700}
+#editForm .tdot{position:absolute;inset-inline-start:12px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:4px;background:var(--c,#C2255C);transition:background .2s}
+#editForm .chs{display:flex;flex-wrap:wrap;gap:6px}
+#editForm .chs button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;min-height:36px;cursor:pointer;transition:background .15s,border-color .15s}
+#editForm .chs button i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:0 0 auto}
+#editForm .chs button[aria-checked="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card));box-shadow:inset 0 0 0 1px var(--c)}
+#editForm .chs button.none i{background:transparent;border:1.5px dashed var(--muted)}
+#editForm .fbox{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--soft);display:flex;flex-direction:column;gap:10px}
+#editForm .dts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#editForm .dts label{display:flex;flex-direction:column;gap:4px;min-width:0}
+#editForm .dts input{background:var(--card)}
+#editForm .durs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#editForm .durs::-webkit-scrollbar{display:none}
+#editForm .durs button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:5px 12px;font-size:13px;min-height:32px;cursor:pointer}
+#editForm .durs button.on{background:var(--green,#1B8A4B);border-color:transparent;color:#fff}
+#editForm .dsum{margin:0;font-size:13.5px;font-weight:700;color:var(--text)}
+#editForm .dsum b{display:inline-block;margin-inline-start:6px;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:12px}
+#editForm #fHijri{margin:-6px 0 0;font-size:12.5px}
+#editForm #fHijri:empty{display:none}
+#editForm .clash{margin:0;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.6;background:rgba(232,89,12,.12);color:#C2410C;border:1px solid rgba(232,89,12,.35)}
+@media (prefers-color-scheme:dark){#editForm .clash{color:#FFB37A}}
+#editForm .sws{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+#editForm .sws button{width:32px;height:32px;border-radius:50%;border:0;background:var(--c);cursor:pointer;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+#editForm .sws button[aria-checked="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+#editForm .sws button[aria-checked="true"]::after{content:"";position:absolute;inset:0;margin:auto;width:12px;height:7px;border-left:2.5px solid #fff;border-bottom:2.5px solid #fff;transform:translateY(-2px) rotate(-45deg)}
+#editForm .sws .auto{width:auto;padding:0 12px 0 10px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--text);background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:inline-flex;align-items:center;gap:6px}
+#editForm .sws .auto i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+#editForm .sws .auto[aria-checked="true"]{background:color-mix(in srgb,var(--c) 16%,var(--card));box-shadow:inset 0 0 0 2px var(--c)}
+#editForm .sws .auto[aria-checked="true"]::after{display:none}
+#editForm .sws .cus{background:conic-gradient(#e03131,#f08c00,#2f9e44,#1971c2,#7048e8,#e03131)}
+#editForm textarea{resize:vertical}
+#editForm .form{grid-template-columns:1fr 1fr}
+#editForm .form>.full{grid-column:1/-1}
+@media (max-width:760px){
+  #dlgEdit{width:100vw;max-width:100vw;max-height:94dvh;margin:auto auto 0;border-radius:20px 20px 0 0}
+  #dlgEdit .df{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+  #dlgEdit .df #btnSave{flex:1;min-height:46px;font-size:16px}
+  #dlgEdit .df .btn{min-height:46px}
+}
 .drow{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .drow:last-child{border-bottom:0}
 .drow .k{flex:0 0 96px;color:var(--muted);font-weight:700}
@@ -937,18 +987,25 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
     <div class="db">
       <input type="hidden" id="fId">
       <div class="form">
-        <label class="full">العنوان *<input type="text" id="fTitle" required maxlength="160" placeholder="مثال: اجتماع اللجنة الفنية"></label>
-        <label>الفئة<select id="fCat"></select></label>
-        <label>النوع (اختياري)<select id="fType"></select></label>
-        <label>من تاريخ *<input type="date" id="fStart" required></label>
-        <label>إلى تاريخ<input type="date" id="fEnd"></label>
-        <label>الوقت (اختياري)<input type="time" id="fTime"></label>
-        <label>اللون<input type="color" id="fColor" value="#C2255C"></label>
-        <label class="full">المكان<input type="text" id="fPlace" maxlength="160" placeholder="مثال: الصالة الخضراء - الرياض"></label>
-        <label class="full">ملاحظات<textarea id="fNotes" rows="3" maxlength="1000"></textarea></label>
+        <label class="full"><span class="lb">العنوان *</span><span class="tw"><i class="tdot" id="fDot"></i><input type="text" id="fTitle" required maxlength="160" placeholder="مثال: اجتماع اللجنة الفنية"></span></label>
+        <div class="full fs"><span class="lb">الفئة</span><div class="chs" id="fCatChips" role="radiogroup" aria-label="الفئة"></div><select id="fCat" class="vh" tabindex="-1" aria-hidden="true"></select></div>
+        <div class="full fs"><span class="lb">النوع <small>(اختياري)</small></span><div class="chs" id="fTypeChips" role="radiogroup" aria-label="النوع"></div><select id="fType" class="vh" tabindex="-1" aria-hidden="true"></select></div>
+        <div class="full fbox">
+          <div class="dts">
+            <label><span class="lb">من *</span><input type="date" id="fStart" required></label>
+            <label><span class="lb">إلى</span><input type="date" id="fEnd"></label>
+          </div>
+          <div class="durs" id="fDurs"><button type="button" data-n="1">يوم</button><button type="button" data-n="2">يومين</button><button type="button" data-n="3">3 أيام</button><button type="button" data-n="5">5 أيام</button><button type="button" data-n="7">أسبوع</button></div>
+          <p class="dsum" id="fSum"></p>
+          <p class="note" id="fHijri"></p>
+          <p class="clash" id="fClash" hidden></p>
+        </div>
+        <label><span class="lb">الوقت <small>(اختياري)</small></span><input type="time" id="fTime"></label>
+        <label><span class="lb">المكان</span><input type="text" id="fPlace" maxlength="160" placeholder="الصالة - المدينة"></label>
+        <div class="full fs"><span class="lb">اللون</span><div class="sws" id="fSw" role="radiogroup" aria-label="اللون"></div><input type="color" id="fColor" value="#C2255C" class="vh" tabindex="-1" aria-hidden="true"></div>
+        <label class="full"><span class="lb">ملاحظات</span><textarea id="fNotes" rows="2" maxlength="1000" placeholder="أي تفاصيل إضافية…"></textarea></label>
       </div>
       <div class="msg err" id="editMsg"></div>
-      <p class="note" id="fHijri"></p>
     </div>
     <div class="df">
       <button class="btn primary" type="submit" id="btnSave">حفظ</button>
@@ -1546,6 +1603,7 @@ function openEdit(id, date) {
   $('#btnDel').hidden = !u;
   $('#editMsg').classList.remove('show');
   updHijriHint();
+  drawEditUI();
   openDlg($('#dlgEdit'));
   setTimeout(() => $('#fTitle').focus(), 50);
 }
@@ -1558,6 +1616,42 @@ $('#fType').addEventListener('change', () => { if (!colorTouched) $('#fColor').v
 $('#fColor').addEventListener('input', () => { colorTouched = true; });
 $('#fStart').addEventListener('change', () => { const s = $('#fStart').value, e = $('#fEnd').value; if (!e || e < s) $('#fEnd').value = s; updHijriHint(); });
 $('#fEnd').addEventListener('change', updHijriHint);
+const SWATCHES = ['#C2255C', '#1971C2', '#1B8A4B', '#E8590C', '#B7791F', '#7048E8'];
+function drawEditUI() {
+  const cat = $('#fCat').value, type = $('#fType').value, T = typesFor(cat);
+  $('#fCatChips').innerHTML = CAT_KEYS.map(k => '<button type="button" role="radio" data-v="' + k + '" aria-checked="' + (k === cat) + '" style="--c:' + CATS[k].color + '"><i></i>' + esc(CATS[k].short || CATS[k].label) + '</button>').join('');
+  $('#fTypeChips').innerHTML = typePairs(cat).map(p => '<button type="button" role="radio" data-v="' + esc(p[0]) + '" aria-checked="' + (p[0] === type) + '" class="' + (p[0] ? '' : 'none') + '" style="--c:' + (p[0] ? T[p[0]].bg : 'var(--muted)') + '"><i></i>' + esc(p[1]) + '</button>').join('');
+  const col = $('#fColor').value, def = defaultColor(), inPal = SWATCHES.some(c => c.toLowerCase() === col.toLowerCase());
+  $('#fSw').innerHTML = '<button type="button" role="radio" class="auto" data-c="" aria-checked="' + !colorTouched + '" style="--c:' + def + '" title="لون الفئة/النوع"><i></i>تلقائي</button>'
+    + SWATCHES.map(c => '<button type="button" role="radio" data-c="' + c + '" aria-checked="' + (colorTouched && c.toLowerCase() === col.toLowerCase()) + '" style="--c:' + c + '" aria-label="' + c + '"></button>').join('')
+    + '<button type="button" role="radio" class="cus" data-c="custom" aria-checked="' + (colorTouched && !inPal) + '" style="--c:' + (colorTouched && !inPal ? col : '#888') + '" aria-label="لون مخصص"></button>';
+  $('#fDot').style.setProperty('--c', col);
+  updDates();
+}
+function updDates() {
+  const s = $('#fStart').value, e = $('#fEnd').value || s;
+  const ok = isIso(s) && isIso(e) && e >= s, n = ok ? diffDays(parse(s), parse(e)) + 1 : 0;
+  $$('#fDurs button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  const d = v => fGw.format(parse(v)).replace(/،?\s*\d{4}$/, '');
+  $('#fSum').innerHTML = ok ? esc(d(s)) + (n > 1 ? ' ← ' + esc(d(e)) : '') + '<b>' + (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n + (n <= 10 ? ' أيام' : ' يوم')) + '</b>' : '';
+  const cl = $('#fClash'), COMP = ['sport', 'para', 'asia'], id = $('#fId').value;
+  const clash = ok && COMP.includes($('#fCat').value) ? getAllEvents({ cats: COMP, city: 'all' }).filter(x => x.id !== id && x.start <= e && x.end >= s) : [];
+  cl.hidden = !clash.length;
+  if (clash.length) { const f = v => fGshort.format(parse(v)); cl.textContent = '⚠️ يتعارض مع ' + clash.slice(0, 2).map(x => '«' + x.title + '» (' + f(x.start) + (x.end !== x.start ? ' – ' + f(x.end) : '') + ')').join(' و ') + (clash.length > 2 ? ' و' + (clash.length - 2) + ' غيرها' : ''); }
+}
+$('#fCatChips').addEventListener('click', ev => { const b = ev.target.closest('[data-v]'); if (!b || b.dataset.v === $('#fCat').value) return; $('#fCat').value = b.dataset.v; $('#fCat').dispatchEvent(new Event('change')); });
+$('#fTypeChips').addEventListener('click', ev => { const b = ev.target.closest('[data-v]'); if (!b) return; $('#fType').value = b.dataset.v; $('#fType').dispatchEvent(new Event('change')); });
+$('#fSw').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-c]'); if (!b) return;
+  if (b.dataset.c === 'custom') { const c = $('#fColor'); c.classList.remove('vh'); try { c.showPicker ? c.showPicker() : c.click(); } catch (er) { c.click(); } setTimeout(() => c.classList.add('vh'), 0); return; }
+  if (b.dataset.c) { colorTouched = true; $('#fColor').value = b.dataset.c; } else { colorTouched = false; $('#fColor').value = defaultColor(); }
+  drawEditUI();
+});
+$('#fDurs').addEventListener('click', ev => { const b = ev.target.closest('[data-n]'); if (!b) return; const s = $('#fStart').value; if (!isIso(s)) return; $('#fEnd').value = iso(addDays(parse(s), +b.dataset.n - 1)); updHijriHint(); updDates(); });
+['#fCat', '#fType'].forEach(q => $(q).addEventListener('change', drawEditUI));
+$('#fColor').addEventListener('input', drawEditUI);
+['#fStart', '#fEnd'].forEach(q => $(q).addEventListener('change', updDates));
+$('#fEnd').addEventListener('input', () => { updHijriHint(); updDates(); });
 $('#editForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const m = $('#editMsg'), title = $('#fTitle').value.trim(), s = $('#fStart').value; let e = $('#fEnd').value || s;
