@@ -842,6 +842,7 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
         <button class="btn" id="btnPrint" type="button">🖨️ طباعة</button>
         <button class="btn" id="btnCsv" type="button">📊 Excel</button>
         <button class="btn" id="btnIcs" type="button">📅 أضف لتقويم الجوال</button>
+        <button class="btn wa" id="btnDigest" type="button">💬 ملخص الشهر</button>
       </div>
       <div class="row" id="overRow" hidden><button class="btn sm" id="btnResetAll" type="button">↩️ استرجاع كل التواريخ الأصلية</button><span class="note" id="overCount" style="margin:0"></span></div>
     </div>
@@ -1416,6 +1417,7 @@ function openDetails(id) {
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; f.append(b); return b; };
   btn('💬 واتساب', 'wa', () => shareWA(e));
   btn('📅 أضف للتقويم', '', () => downloadICS([e], 'موعد-' + e.start + '.ics'));
+  btn('📆 تقويم Google', '', () => { const u = googleLink(e); const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; });
   if (!e.builtin && CAN_EDIT) {
     btn('✏️ تعديل', 'primary', () => { closeDlg($('#dlgDetails')); openEdit(e.id); });
   }
@@ -1430,6 +1432,15 @@ function openDetails(id) {
 function eventLink(e) {
   const base = (CFG && CFG.publicUrl) || (location.origin + location.pathname);
   return base + (base.includes('?') ? '&' : '?') + 'event=' + encodeURIComponent(e.id);
+}
+function googleLink(e) {
+  let dates;
+  if (e.time) {
+    const t = e.time.replace(':', '') + '00', endT = new Date(startMs(e) + 2 * 3600e3);
+    dates = icsDate(e.start) + 'T' + t + '/' + icsDate(e.end) + 'T' + pad(endT.getHours()) + pad(endT.getMinutes()) + '00';
+  } else dates = icsDate(e.start) + '/' + icsDate(iso(addDays(parse(e.end), 1)));
+  const det = CATS[e.cat].label + (typeOf(e) ? ' — ' + typeOf(e).label : '') + '\nهجري: ' + rangeTxt(e, hTxt) + (e.approx ? '\n(تاريخ تقريبي)' : '') + (e.notes ? '\n' + e.notes : '') + '\n' + eventLink(e);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Riyadh&text=' + encodeURIComponent(e.title) + '&dates=' + dates + '&details=' + encodeURIComponent(det) + (e.place ? '&location=' + encodeURIComponent(placeTxt(e.place)) : '');
 }
 function shareWA(e) {
   const lines = ['📅 *' + e.title + '*', '🗓️ ' + rangeTxt(e, gTxt) + ' م', '🌙 ' + rangeTxt(e, hTxt)];
@@ -1491,7 +1502,7 @@ $('#fType').addEventListener('change', () => { if (!colorTouched) $('#fColor').v
 $('#fColor').addEventListener('input', () => { colorTouched = true; });
 $('#fStart').addEventListener('change', () => { const s = $('#fStart').value, e = $('#fEnd').value; if (!e || e < s) $('#fEnd').value = s; updHijriHint(); });
 $('#fEnd').addEventListener('change', updHijriHint);
-$('#editForm').addEventListener('submit', ev => {
+$('#editForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const m = $('#editMsg'), title = $('#fTitle').value.trim(), s = $('#fStart').value; let e = $('#fEnd').value || s;
   const err = t => { m.textContent = t; m.classList.add('show'); };
@@ -1504,6 +1515,15 @@ $('#editForm').addEventListener('submit', ev => {
   const obj = Object.assign({}, prev, { id, title, start: s, end: e, time: $('#fTime').value || '', place: $('#fPlace').value.trim(), notes: $('#fNotes').value.trim(), cat: $('#fCat').value, type: $('#fType').value, color: colorTouched ? $('#fColor').value : '' });
   if (prev.start !== s || prev.end !== e) obj.days = 0;
   delete obj.builtin;
+  const COMP = ['sport', 'para', 'asia'];
+  if (COMP.includes(obj.cat) && (prev.start !== s || prev.end !== e || prev.cat !== obj.cat)) {
+    const clash = getAllEvents({ cats: COMP, city: 'all' }).filter(x => x.id !== id && x.start <= e && x.end >= s);
+    if (clash.length) {
+      const d = v => fGshort.format(parse(v));
+      const names = clash.slice(0, 3).map(x => '«' + x.title + '» (' + d(x.start) + (x.end !== x.start ? ' – ' + d(x.end) : '') + (x.place ? '، ' + placeTxt(x.place) : '') + ')').join(' و ');
+      if (!(await ask('⚠️ هذا الموعد يتعارض مع ' + names + (clash.length > 3 ? ' و' + (clash.length - 3) + ' غيرها' : '') + '. تبغى تحفظه كذا؟', 'احفظ'))) return;
+    }
+  }
   if (i >= 0) USER[i] = obj; else USER.push(obj);
   persist(obj);
   if (window.__aiEditHook) { const hk = window.__aiEditHook; window.__aiEditHook = null; try { hk(obj); } catch (e) {} }
@@ -1663,6 +1683,22 @@ function exportEvents() { const v = $('#expCat').value; return getAllEvents({ ca
 const expLabel = () => ($('#expCat').value === 'all' ? 'كل الفئات الظاهرة' : CATS[$('#expCat').value].label) + (S.city !== 'all' ? ' · ' + CITIES.find(c => c[0] === S.city)[1] : '');
 const catTxt = e => CATS[e.cat].short + (typeOf(e) ? ' — ' + typeOf(e).label : '') + (e.approx ? ' (تقريبي)' : '');
 $('#btnIcs').addEventListener('click', () => downloadICS(getAllEvents(), 'مواعيد-الاتحاد-2026-2027.ics'));
+/* ---------- ملخص الشهر بالواتساب ---------- */
+$('#btnDigest').addEventListener('click', () => {
+  const r = monthRange(), f = iso(r.first), t = iso(r.last);
+  const evs = getAllEvents().filter(e => e.start <= t && e.end >= f);
+  if (!evs.length) { toast('ما فيه مواعيد في هذا الشهر حسب الفلاتر الحالية'); return; }
+  const name = S.cal === 'g' ? fGmonth.format(r.first) + ' ' + r.first.getFullYear() : fHmonth.format(r.first) + ' ' + hijri(r.first).y + ' هـ';
+  const d = s => fGshort.format(parse(s));
+  const L = ['📅 *مواعيد شهر ' + name + '*', 'الاتحاد السعودي لكرة الطاولة', ''];
+  evs.forEach(e => {
+    L.push('▪️ *' + e.title + '*' + (e.approx ? ' (تقريبي)' : ''));
+    L.push('     🗓️ ' + d(e.start) + (e.end !== e.start ? ' – ' + d(e.end) : '') + (e.place ? ' · 📍 ' + placeTxt(e.place) : ''));
+  });
+  L.push('', '🔗 ' + ((CFG && CFG.publicUrl) || (location.origin + location.pathname)));
+  const url = 'https://wa.me/?text=' + encodeURIComponent(L.join('\n'));
+  const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
+});
 /* ---------- ملف Excel حقيقي (xlsx) بعدة صفحات — بدون مكتبات خارجية ---------- */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }

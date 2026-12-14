@@ -1,6 +1,6 @@
 /* Service Worker — البرنامج الزمني للاتحاد السعودي لكرة الطاولة
    - يشغّل الموقع بدون إنترنت (آخر نسخة محفوظة) */
-const CACHE = 'sttf-v3';
+const CACHE = 'sttf-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/logo.png',
   './fonts/plex-ar-400.woff2', './fonts/plex-ar-700.woff2', './fonts/plex-lat-400.woff2', './fonts/plex-lat-700.woff2'];
 // الخطوط والشعار ما تتغير: تُقرأ من الذاكرة أولاً (أسرع)
