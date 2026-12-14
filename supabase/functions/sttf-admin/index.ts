@@ -70,6 +70,31 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });
     }
+    // سجل التعديلات: آخر التغييرات (الأحدث أولاً)
+    if (action === "log") {
+      const limit = Math.min(Math.max(Number(body?.limit) || 100, 1), 300);
+      const { data, error } = await SB.from("sttf_events_log").select("id,at,action,event_id,old_row,new_row")
+        .order("id", { ascending: false }).limit(limit);
+      if (error) return json({ error: error.message }, 500);
+      return json({ ok: true, log: data ?? [] });
+    }
+    // استرجاع: يرجّع الموعد مثل ما كان قبل هذا التغيير (والاسترجاع نفسه ينحفظ في السجل)
+    if (action === "restore") {
+      const id = Number(body?.log_id);
+      if (!Number.isInteger(id) || id < 1) return json({ error: "معرّف غير صالح" }, 400);
+      const { data: e, error } = await SB.from("sttf_events_log").select("action,event_id,old_row").eq("id", id).maybeSingle();
+      if (error || !e) return json({ error: "التغيير غير موجود" }, 404);
+      if (e.action === "insert") {
+        const { error: de } = await SB.from("sttf_events").delete().eq("id", e.event_id);
+        if (de) return json({ error: de.message }, 500);
+        return json({ ok: true, restored: "deleted", id: e.event_id });
+      }
+      const row = clean(e.old_row);
+      if (!row) return json({ error: "ما قدرت أقرأ النسخة القديمة" }, 500);
+      const { error: ue } = await SB.from("sttf_events").upsert(row);
+      if (ue) return json({ error: ue.message }, 500);
+      return json({ ok: true, restored: "saved", id: e.event_id, event: row });
+    }
     if (action === "check") return json({ ok: true });
     return json({ error: "إجراء غير معروف" }, 400);
   } catch (_e) {

@@ -30,13 +30,10 @@ drop policy if exists "sttf_events_select" on public.sttf_events;
 drop policy if exists "sttf_events_insert" on public.sttf_events;
 drop policy if exists "sttf_events_update" on public.sttf_events;
 drop policy if exists "sttf_events_delete" on public.sttf_events;
--- رابط واحد يعدّل فيه الجميع (حسب طلب صاحب المشروع)
+-- القراءة للجميع، والكتابة ممنوعة مباشرة: تمر فقط عبر دالة sttf-admin (بمفتاح الإدارة)
 create policy "sttf_events_select" on public.sttf_events for select to anon, authenticated using (true);
-create policy "sttf_events_insert" on public.sttf_events for insert to anon, authenticated with check (true);
-create policy "sttf_events_update" on public.sttf_events for update to anon, authenticated using (true) with check (true);
-create policy "sttf_events_delete" on public.sttf_events for delete to anon, authenticated using (true);
 revoke all on public.sttf_events from anon, authenticated;
-grant select, insert, update, delete on public.sttf_events to anon, authenticated;
+grant select on public.sttf_events to anon, authenticated;
 grant select, insert, update, delete on public.sttf_events to service_role;
 
 -- 2) اشتراكات الإشعارات (لا يصل لها إلا السيرفر)

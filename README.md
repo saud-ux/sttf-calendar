@@ -9,8 +9,9 @@
 | `sw.js` | Service Worker: يحفظ نسخة بدون نت |
 | `manifest.webmanifest` + `icons/` | عشان ينضاف الموقع للشاشة الرئيسية مثل التطبيق |
 | `vercel.json` | إعدادات الهيدر لـ Vercel |
-| `supabase/migrations/*.sql` | الجداول والصلاحيات والمهمة المجدولة |
-| `supabase/functions/sttf-push/index.ts` | دالة الإشعارات (لم تعد مستخدمة بعد إزالة التنبيهات من الموقع) |
+| `supabase/migrations/*.sql` | الجداول والصلاحيات وسجل التعديلات |
+| `supabase/functions/sttf-admin/index.ts` | كل الكتابة على المواعيد (بمفتاح الإدارة)، وسجل التعديلات والاسترجاع |
+| `supabase/functions/sttf-chat/index.ts` | «المساعد» في نسخة الإدارة |
 | `supabase/functions/sttf-ai/index.ts` | قراءة جدول المواعيد من صورة (مفتاح الذكاء الاصطناعي محفوظ كسر `ANTHROPIC_API_KEY` في Supabase فقط) |
 
 ## النشر على Vercel
@@ -21,10 +22,10 @@
 ## Supabase (تم إعداده)
 - المشروع: `fywmuwmbwtadfehixygf`
 - الجداول:
-  - `sttf_events`: المواعيد. القراءة والتعديل مفتوحة للجميع، حسب الطلب.
-  - `sttf_push_subs` و `sttf_alarms` و `sttf_sent` و `sttf_settings`: للسيرفر فقط.
-- المهمة المجدولة: `sttf-push-every-2-min` تشتغل كل دقيقتين.
-- مفاتيح VAPID: تنشأ تلقائياً أول مرة وتنحفظ في `sttf_settings`، فما يحتاج تضيف أي أسرار بنفسك.
+  - `sttf_events`: المواعيد. القراءة للجميع، والكتابة فقط عبر دالة `sttf-admin`.
+  - `sttf_events_log`: سجل تلقائي لكل إضافة/تعديل/حذف (يعبّى بـ trigger)، وتشوفه من زر «🕘 السجل» في نسخة الإدارة وتقدر تسترجع منه.
+  - `sttf_settings` و `sttf_ai_usage` و `sttf_chat_usage`: للسيرفر فقط.
+- ما فيه مهام مجدولة (أُزيلت مهمة الإشعارات القديمة).
 
 ## التنبيهات
 أُزيلت التنبيهات من الموقع. من يبغى تذكير بموعد يضغط «📅 أضف للتقويم» فينضاف لتقويم جواله مع تذكير قبله بيوم.
