@@ -698,6 +698,31 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 .aiempty b,.aiempty .mtip,.aiempty p{animation:aiIn .4s ease both}
 .aiempty b{animation-delay:.08s}.aiempty .mtip{animation-delay:.14s}.aiempty p{animation-delay:.2s}
 .aiempty .aichips button{animation:aiIn .35s ease both;animation-delay:calc(.26s + var(--i,0) * 60ms)}
+/* ===== شاشة الترحيب ===== */
+.aiempty{width:100%;max-width:440px;align-self:center;text-align:start;padding:6px 4px 14px}
+.aihi{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.aiempty .aihi .big{margin:0;width:50px;height:50px;border-radius:16px;flex:none}
+.aiempty .aihi .big svg{width:26px;height:26px}
+.aiempty .aihi b{font-size:20px;margin:0;line-height:1.4}
+.aihi span{display:block;font-size:14px}
+.aiempty .mtip.warn{display:block;margin:0 0 14px;border-radius:14px}
+.ainx{display:block;position:relative;width:100%;text-align:start;border:0;border-radius:18px;padding:14px 16px 13px;margin-bottom:20px;background:linear-gradient(135deg,#16313A,#1A4A4E 65%,#1B6E44);color:#fff;font-family:var(--font);cursor:pointer;box-shadow:0 8px 22px rgba(16,40,48,.18);transition:transform .12s;animation:aiIn .4s ease both;animation-delay:.12s}
+.ainx:active{transform:scale(.98)}
+.ainx .k{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#B9E8CC}
+.ainx .k i{width:9px;height:9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px rgba(255,255,255,.16)}
+.ainx .when{position:absolute;top:12px;inset-inline-end:14px;font-size:12px;font-weight:700;background:rgba(255,255,255,.15);padding:3px 11px;border-radius:999px}
+.ainx .tt{display:block;font-size:calc(16px * var(--aifs,1));font-weight:700;line-height:1.55;margin:8px 0 9px}
+.ainx .mt{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:#D3E6DE}
+.ainx .mt span{display:inline-flex;align-items:center;gap:5px}
+.ainx .mt svg{width:14px;height:14px;opacity:.85}
+.aisec{font-size:12.5px;font-weight:700;color:var(--muted);margin:0 2px 8px;animation:aiIn .4s ease both;animation-delay:.2s}
+.aichips.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;justify-content:stretch}
+.aichips.grid button{display:flex;align-items:center;gap:10px;text-align:start;border-radius:16px;padding:10px 11px;min-height:62px;line-height:1.45}
+.aichips.grid button .ic{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#E6F4EC;color:#1B6E3D;flex:none}
+.aichips.grid button .ic svg{width:18px;height:18px}
+.aichips.grid button:last-child:nth-child(odd){grid-column:1/-1;min-height:0}
+@media (prefers-color-scheme:dark){.aichips.grid button .ic{background:#173A28;color:#8FE0B0}.ainx{box-shadow:none;border:1px solid #24443F}}
+.aitip{margin:14px 0 0;font-size:12.5px;text-align:center;line-height:1.7;color:var(--muted);animation:aiFade .4s ease both;animation-delay:.5s}
 .aichips button,.aispk,.aic .acts button,.aiall button,#aiModel button{transition:background-color .18s,border-color .18s,color .18s,transform .12s}
 .aichips button:active,.aispk:active,.aic .acts button:active,.aiall button:active,#aiForm .ib:active{transform:scale(.95)}
 #aiModel,#aiListen,#aiImgPrev{animation:aiDrop .22s ease both}
@@ -2497,7 +2522,7 @@ if (SHARED && ADMIN) (function () {
     const spk = e.target.closest('.aispk');
     if (spk) { const mi = +spk.dataset.mi; if (V.speaking === mi) stopSpeak(); else { unlockTTS(); speak(spokenFor(C.msgs[mi]), mi); } return; }
     const chip = e.target.closest('.aichips button');
-    if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.textContent; send(); } return; }
+    if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.dataset.q || chip.textContent; send(); } return; }
     const all = e.target.closest('[data-all]');
     if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply') applyChanges(chs.map((c, ci) => ({ mi, ci }))); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
@@ -2600,8 +2625,22 @@ if (SHARED && ADMIN) (function () {
     if (!C.msgs.length && !C.busy) {
       const nx = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' }).find(e => e.end >= iso(today()));
       const nd = nx ? diffDays(today(), parse(nx.start)) : 0;
-      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول أو ملف PDF، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
-        CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
+      const hr = new Date().getHours(), hi = hr < 12 ? 'صباح الخير' : 'مساء الخير';
+      const when = nd <= 0 ? 'جارية الحين' : nd === 1 ? 'بكرة' : 'بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم');
+      const ICO_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>';
+      const ICO_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+      const CHIP_IC = [ICO_CAL,
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>',
+        ICON_IMG];
+      M.innerHTML = '<div class="aiempty"><div class="aihi"><div class="big">' + ICON_SPARK + '</div><div><b>' + hi + '</b><span>وش تبي نسوي اليوم في التقويم؟</span></div></div>' +
+        (SR ? '' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') +
+        (nx ? '<button type="button" class="ainx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="k"><i></i>' + (nd <= 0 ? 'البطولة الحالية' : 'أقرب بطولة') + '</span><span class="when">' + when + '</span><span class="tt">' + esc(nx.title) + '</span><span class="mt"><span>' + ICO_CAL + esc(shortRange(nx)) + '</span>' + (nx.place ? '<span>' + ICO_PIN + esc(shortPlace(nx.place)) + '</span>' : '') + '</span></button>' : '') +
+        '<div class="aisec">جرّب تسأل</div><div class="aichips grid">' +
+        CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-q="' + esc(c) + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '><span class="ic">' + (CHIP_IC[i] || ICON_SPARK) + '</span><span class="lb">' + esc(c) + '</span></button>').join('') + '</div>' +
+        '</div>';
+      M.scrollTop = 0;
       return;
     }
     let h = '', fresh = false;
