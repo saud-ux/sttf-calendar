@@ -567,6 +567,8 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aic .acts{display:flex;gap:8px;margin-top:10px}
 .aic .acts button,.aiall button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 13.5px var(--font);cursor:pointer}
 .aic .acts .ok,.aiall .ok{background:#1B8A4B;border-color:#1B8A4B;color:#fff}
+.aic .acts .ed{flex:0 0 auto;padding:0 12px}
+.aimem{margin-top:6px;font-size:12px;color:var(--muted);background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:6px 10px}
 .aic .acts .ok.del{background:#C92A2A;border-color:#C92A2A}
 .aic .acts button:disabled,.aiall button:disabled{opacity:.55;cursor:default}
 .aic .st{margin-top:8px;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:8px}
@@ -616,6 +618,13 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 #aiListen .lb .go svg{width:20px;height:20px}
 #aiListen .lb .x{flex:1}
 #aiListen small{text-align:center;color:var(--muted);font-size:12px}
+#aiListen:not(.hear) .wv i{animation-duration:2.4s;opacity:.45}
+#aiListen.hear .wv i{animation-duration:.55s}
+#aiListen .lh .st{transition:color .2s}
+#aiListen.hear .lh .st{color:#1B8A4B}
+#aiListen .said{min-height:1.4em;text-align:center;font-size:calc(17px * var(--aifs,1));font-weight:700;line-height:1.5;color:var(--text);max-height:4.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+#aiListen .said:empty{display:none}
+#aiListen .said i{font-style:normal;color:var(--muted)}
 #aiReview{display:flex;flex-direction:column;gap:8px;margin-top:8px;animation:aiDrop .22s ease both}
 #aiReview .rh{text-align:center;font-weight:700;font-size:calc(14px * var(--aifs,1));color:#1B6E3D}
 #aiReview .rb{display:flex;gap:8px}
@@ -1458,6 +1467,7 @@ $('#editForm').addEventListener('submit', ev => {
   delete obj.builtin;
   if (i >= 0) USER[i] = obj; else USER.push(obj);
   persist(obj);
+  if (window.__aiEditHook) { const hk = window.__aiEditHook; window.__aiEditHook = null; try { hk(obj); } catch (e) {} }
   closeDlg($('#dlgEdit'));
   if (S.view !== 'list') S.anchor = parse(s);
   render(); toast(i >= 0 ? 'تم تحديث الموعد' : 'تمت إضافة الموعد');
@@ -1979,7 +1989,7 @@ if (SHARED && ADMIN) (function () {
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
   const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
-  const CHIPS = ['وش البطولات الجاية؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'فيه تعارضات في التقويم؟', 'أضف مواعيد من صورة'];
+  const CHIPS = ['وش البطولات الجاية؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'فيه تعارضات في التقويم؟', 'وش اللي تتذكره عني؟', 'أضف مواعيد من صورة أو PDF'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
@@ -2004,12 +2014,12 @@ if (SHARED && ADMIN) (function () {
     '<div id="aiModel" hidden></div>' +
     '<div id="aiMsgs" aria-live="polite"></div>' +
     '<form id="aiForm" autocomplete="off"><div id="aiImgPrev" hidden></div><div class="row">' +
-    '<button type="button" class="ib" id="aiAttach" aria-label="إرفاق صورة جدول" title="إرفاق صورة جدول">' + ICON_IMG + '</button>' +
-    '<input type="file" id="aiFile" accept="image/*" hidden>' +
+    '<button type="button" class="ib" id="aiAttach" aria-label="إرفاق صورة أو PDF" title="إرفاق صورة جدول أو ملف PDF">' + ICON_IMG + '</button>' +
+    '<input type="file" id="aiFile" accept="image/*,application/pdf" hidden>' +
     '<textarea id="aiText" rows="1" placeholder="اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع"></textarea>' +
     '<button type="submit" class="ib send" id="aiSend" aria-label="إرسال" title="إرسال">' + ICON_SEND + '</button>' +
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div>' +
-    '<div id="aiListen" hidden><div class="lh"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>أسمعك… تكلّم براحتك</span><b id="aiTimer">0:00</b></div>' +
+    '<div id="aiListen" hidden><div class="lh"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="st" id="aiLState">أسمعك… تكلّم براحتك</span><b id="aiTimer">0:00</b></div><div class="said" id="aiSaid" aria-live="polite"></div>' +
     '<div class="lb"><button type="button" class="x" id="aiLCancel">✕ إلغاء</button><button type="button" class="go" id="aiLSend">إرسال ' + ICON_SEND + '</button></div>' +
     '<small>ولو تبي تعدّل الكلام، اضغط على المربع</small></div>' +
     '<div id="aiReview" hidden><div class="rh">✏️ هذا اللي فهمته — راجعه قبل ما ترسله</div>' +
@@ -2154,7 +2164,15 @@ if (SHARED && ADMIN) (function () {
     });
   }
   async function takeImage(file) {
-    if (!file || !/^image\//.test(file.type)) { toast('اختر ملف صورة'); return; }
+    if (file && (file.type === 'application/pdf' || /\.pdf$/i.test(file.name || ''))) {
+      if (file.size > 10 * 1024 * 1024) { toast('ملف PDF كبير (أكثر من ١٠ ميغا) — صوّر الصفحة المطلوبة بدل'); return; }
+      try {
+        const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(new Error('تعذّر قراءة الملف')); fr.readAsDataURL(file); });
+        C.img = { b64: String(url).split(',')[1], media: 'application/pdf', url: '', thumb: '', pdf: true, name: file.name || 'ملف PDF' }; drawImg(); TA.focus();
+      } catch (e) { toast(e.message); }
+      return;
+    }
+    if (!file || !/^image\//.test(file.type)) { toast('اختر صورة أو ملف PDF'); return; }
     try {
       const url = await shrink(file, 1800, 0.88), thumb = await shrink(file, 260, 0.6);
       C.img = { b64: url.split(',')[1], media: 'image/jpeg', url, thumb }; drawImg(); TA.focus();
@@ -2164,12 +2182,12 @@ if (SHARED && ADMIN) (function () {
     const p = $('#aiImgPrev');
     if (window.__aiSetMic) window.__aiSetMic();
     if (!C.img) { p.hidden = true; p.innerHTML = ''; return; }
-    p.hidden = false; p.innerHTML = '<img alt="" src="' + C.img.url + '"><span>صورة مرفقة</span><button type="button" id="aiImgX">إزالة</button>';
+    p.hidden = false; p.innerHTML = (C.img.pdf ? '<span style="font-size:26px">📄</span><span>' + esc(C.img.name) + '</span>' : '<img alt="" src="' + C.img.url + '"><span>صورة مرفقة</span>') + '<button type="button" id="aiImgX">إزالة</button>';
     $('#aiImgX').onclick = () => { C.img = null; drawImg(); };
   }
   $('#aiAttach').addEventListener('click', () => $('#aiFile').click());
   $('#aiFile').addEventListener('change', e => { takeImage(e.target.files[0]); e.target.value = ''; });
-  TA.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type)); if (f) { e.preventDefault(); takeImage(f); } });
+  TA.addEventListener('paste', e => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type) || x.type === 'application/pdf'); if (f) { e.preventDefault(); takeImage(f); } });
   P.addEventListener('dragover', e => e.preventDefault());
   P.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) takeImage(f); });
 
@@ -2259,7 +2277,7 @@ if (SHARED && ADMIN) (function () {
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
     if (st === 'pending') {
       const w = conflicts(r, ch); if (w) h += '<div class="warn">' + esc(w) + '</div>';
-      h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button><button type="button" data-act="skip">إلغاء</button></div>';
+      h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button>' + (ch.action !== 'delete' ? '<button type="button" class="ed" data-act="edit" title="عدّل الاقتراح قبل ما تطبّقه">✏️ عدّل</button>' : '') + '<button type="button" data-act="skip">إلغاء</button></div>';
     } else if (st === 'applied') h += '<div class="st ok">✓ تم التطبيق' + (ch._undo ? '<button type="button" data-act="undo">تراجع</button>' : '') + '</div>';
     else if (st === 'undone') h += '<div class="st no">↩︎ تم التراجع</div>';
     else h += '<div class="st no">✕ ألغيته</div>';
@@ -2339,10 +2357,33 @@ if (SHARED && ADMIN) (function () {
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
     const card = b.closest('.aic'), mi = +card.dataset.mi, ci = +card.dataset.ci, ch = C.msgs[mi].changes[ci];
     if (b.dataset.act === 'apply') applyChanges([{ mi, ci }]);
+    else if (b.dataset.act === 'edit') editChange(mi, ci);
     else if (b.dataset.act === 'undo') undo([{ mi, ci }]);
     else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
+  /* «عدّل»: يفتح نافذة الموعد معبّأة بالاقتراح، ولما يحفظ تنحسب البطاقة «مطبّقة» مع إمكانية التراجع */
+  function editChange(mi, ci) {
+    const ch = C.msgs[mi].changes[ci], r = resolve(ch); if (r.bad || !r.next) return;
+    const n = r.next;
+    openEdit(ch.action === 'update' ? ch.id : null, n.start);
+    $('#editTitle').textContent = 'راجع الاقتراح وعدّله';
+    $('#fTitle').value = n.title || '';
+    fillSelect($('#fCat'), catPairs(), n.cat);
+    fillSelect($('#fType'), typePairs(n.cat), typesFor(n.cat)[n.type] ? n.type : '');
+    $('#fStart').value = n.start; $('#fEnd').value = n.end;
+    $('#fTime').value = n.time || ''; $('#fPlace').value = n.place || ''; $('#fNotes').value = n.notes || '';
+    if (!isHex(n.color)) $('#fColor').value = defaultColor();
+    $('#btnDel').hidden = true; updHijriHint();
+    const prev = ch.action === 'update' ? Object.assign({}, r.cur) : null;
+    window.__aiEditHook = obj => {
+      ch._snap = { cur: prev, next: Object.assign({}, obj) };
+      ch._undo = prev ? { kind: 'update', prev } : { kind: 'add', id: obj.id };
+      ch._st = 'applied'; C.flash.add(mi + ':' + ci); C.lastApplied = [{ mi, ci }];
+      save(); setTimeout(() => { refreshGhosts(); drawMsgs(false); }, 0);
+    };
+  }
+  $('#dlgEdit').addEventListener('close', () => { setTimeout(() => { window.__aiEditHook = null; }, 0); });
   /* يفتح الموعد في التقويم (وعلى الجوال يسكّر اللوحة عشان يبان) */
   function goRef(id) {
     const ev = findEvent(id); if (!ev) { toast('ما لقيت الموعد — يمكن انحذف'); return; }
@@ -2413,7 +2454,7 @@ if (SHARED && ADMIN) (function () {
     if (!C.msgs.length && !C.busy) {
       const nx = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' }).find(e => e.end >= iso(today()));
       const nd = nx ? diffDays(today(), parse(nx.start)) : 0;
-      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
+      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول أو ملف PDF، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
         CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
       return;
     }
@@ -2421,11 +2462,12 @@ if (SHARED && ADMIN) (function () {
     C.msgs.forEach((m, mi) => {
       const nw = mi >= C.seen ? (mi === C.noPop ? ' new nopop' : ' new') : ''; if (nw) fresh = true;
       if (m.role === 'user') {
-        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">🖼️ صورة مرفقة</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
+        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? (m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
         return;
       }
       const chs = m.changes || [];
       h += '<div class="aiw a' + nw + '" style="--n:' + chs.length + '"><div class="aib' + (m.err ? ' err' : '') + '">' + fmtText(m.text || '') + '</div>';
+      if (m.mem) h += '<div class="aimem">🧠 ' + esc(m.mem) + '</div>';
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       const pend = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad).length;
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button><button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
@@ -2450,7 +2492,7 @@ if (SHARED && ADMIN) (function () {
   function historyFor() {
     return C.msgs.filter(m => !m.err).slice(-30).map(m => {
       let t = m.text || '';
-      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + '[أرفقت صورة جدول]';
+      if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + (m.pdf ? '[أرفقت ملف PDF]' : '[أرفقت صورة جدول]');
       if (m.role === 'assistant' && (m.changes || []).length) {
         const ST = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
         t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
@@ -2467,7 +2509,7 @@ if (SHARED && ADMIN) (function () {
     if (C.busy || (!text && !img)) return;
     if (!img && quickCommand(text, voice)) { TA.value = ''; autoSize(); setMic(); return; }
     const hist = historyFor();
-    C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', voice, at: Date.now() });
+    C.msgs.push({ role: 'user', text, img: !!img, thumb: img ? img.thumb : '', pdf: !!(img && img.pdf), pdfName: img && img.pdf ? img.name : '', voice, at: Date.now() });
     TA.value = ''; autoSize(); C.img = null; drawImg(); setMic();
     C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; C.partial = ''; $('#aiSend').disabled = true; save(); drawMsgs();
     clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
@@ -2482,7 +2524,7 @@ if (SHARED && ADMIN) (function () {
       const sugs = (Array.isArray(j.suggestions) ? j.suggestions : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 40)).slice(0, 3);
       const share = typeof j.share === 'string' && j.share.trim() ? j.share.trim().slice(0, 4000) : '';
       if (C.partial) C.noPop = C.msgs.length;
-      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, model: j.model || '', at: Date.now() });
+      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
       C.lastImg = null;
     } catch (e) {
       if (e.message === '__stopped') {
@@ -2496,7 +2538,12 @@ if (SHARED && ADMIN) (function () {
     }
     clearInterval(C.thinkT); C.ctl = null; C.partial = '';
     C.busy = false; $('#aiSend').disabled = false; save(); refreshGhosts(); drawMsgs();
-    if ((voice || V.auto) && C.open) speak(spokenFor(C.msgs[C.msgs.length - 1]), C.msgs.length - 1);
+    if ((voice || V.auto) && C.open) {
+      const lm = C.msgs[C.msgs.length - 1], mi = C.msgs.length - 1;
+      const asks = !lm.err && ((lm.changes || []).some(c => (c._st || 'pending') === 'pending' && !resolve(c).bad) || /[؟?]\s*$/.test(lm.text || ''));
+      /* سؤال أو تعديلات تنتظر موافقته؟ نفتح المايك تلقائياً بعد ما يخلص الكلام (مو في الآيفون: يبي ضغطة) */
+      speak(spokenFor(lm), mi, voice && asks && SR && !IOS ? () => { if (C.open && !C.busy && !V.on && !TA.value.trim() && C.msgs.length - 1 === mi) startListening(true); } : null);
+    }
     if (!C.open) fab.insertAdjacentHTML('beforeend', '<span class="dot"></span>');
   }
   $('#aiForm').addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -2524,7 +2571,7 @@ if (SHARED && ADMIN) (function () {
     $$('.aispk', M).forEach(b => { const on = +b.dataset.mi === V.speaking; b.classList.toggle('on', on); b.innerHTML = on ? '⏹ إيقاف' : '🔊 استمع'; const w = b.closest('.aiw'); if (w) w.classList.toggle('reading', on); });
   }
   function stopSpeak() { if (TTS) TTS.cancel(); V.speaking = -1; markSpeak(); }
-  function speak(text, mi) {
+  function speak(text, mi, onDone) {
     if (!TTS || !text) return;
     TTS.cancel(); if (!V.voice) pickVoice();
     let clean = String(text).replace(/\*\*/g, '').replace(/[«»"]/g, '').replace(/\s*[–—]\s*/g, ' إلى ')
@@ -2538,7 +2585,7 @@ if (SHARED && ADMIN) (function () {
     chunks.forEach((c, i) => {
       const u = new SpeechSynthesisUtterance(c);
       u.lang = V.voice ? V.voice.lang : 'ar-SA'; try { if (V.voice) u.voice = V.voice; } catch (e) {} u.rate = V.rate;
-      if (i === chunks.length - 1) u.onend = u.onerror = () => { if (V.speaking === mi && !TTS.speaking) { V.speaking = -1; markSpeak(); } };
+      if (i === chunks.length - 1) u.onend = u.onerror = ev => { if (V.speaking === mi && !TTS.speaking) { V.speaking = -1; markSpeak(); if (onDone && ev.type === 'end') setTimeout(onDone, 250); } };
       TTS.speak(u);
     });
   }
@@ -2573,7 +2620,51 @@ if (SHARED && ADMIN) (function () {
   const CONT = !(IOS || ANDROID || SAFARI);
   const MAX_LISTEN = 180000;
   const join = (a, b) => [a, b].filter(x => x && x.trim()).join(' ').trim();
-  function showHeard() { TA.value = join(V.base, join(V.done, V.sess)); autoSize(); TA.scrollTop = TA.scrollHeight; }
+  function showHeard() {
+    TA.value = join(V.base, join(V.done, V.sess)); autoSize(); TA.scrollTop = TA.scrollHeight;
+    /* آخر كلام بخط كبير داخل لوحة الاستماع (الأخير اللي لسا ما تأكد باهت) */
+    const el = $('#aiSaid'); if (!el) return;
+    const fin = join(V.done, V.fin || ''), tail = (V.sess || '').slice((V.fin || '').length).trim();
+    const words = (fin + ' ' + tail).trim().split(/\s+/), keep = 14;
+    const cut = Math.max(0, words.length - keep), finN = fin ? fin.split(/\s+/).length : 0;
+    el.innerHTML = (cut ? '… ' : '') + words.slice(cut).map((w, i) => i + cut >= finN ? '<i>' + esc(w) + '</i>' : esc(w)).join(' ');
+  }
+  /* «أسمع صوتك» لما يوصل صوت فعلاً، وترجع «أسمعك…» بعد السكوت */
+  function hearing(on) {
+    const L = $('#aiListen'); if (!L) return;
+    clearTimeout(V.hearT); L.classList.toggle('hear', !!on);
+    $('#aiLState').textContent = on ? 'أسمع صوتك ✓' : (V.heard ? 'كمّل كلامك… أو قل «أرسل»' : 'أسمعك… تكلّم براحتك');
+    if (on) V.hearT = setTimeout(() => hearing(false), 1600);
+  }
+  /* نغمات خفيفة للبداية والنهاية (ما نستخدمها في الآيفون عشان ما تتعارض مع المايك) */
+  let AC = null;
+  function tone(kind) {
+    if (IOS) return;
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+      const f = kind === 'start' ? [660, 880] : kind === 'stop' ? [880, 660] : [520, 520];
+      o.type = 'sine'; o.frequency.setValueAtTime(f[0], t); o.frequency.linearRampToValueAtTime(f[1], t + 0.12);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.2);
+    } catch (e) {}
+  }
+  /* أوامر وهو يسمع: «… أرسل» في آخر الكلام = أرسل على طول، و«طبّق/إلغاء/تراجع» لحالها = نفّذ */
+  const SEND_W = new Set(['ارسل', 'ارسلها', 'ارسله', 'ابعث', 'ابعثها', 'ابعثه', 'ارسلي', 'ارسلوا']);
+  const SEND_PRE = new Set(['خلاص', 'تمام', 'يلا', 'طيب', 'و']);
+  function trailingSend(t) {
+    const w = normAr(t).split(' ').filter(Boolean);
+    if (w.length < 2 || !SEND_W.has(w[w.length - 1])) return 0;
+    let n = 1; while (n < w.length && SEND_PRE.has(w[w.length - 1 - n])) n++;
+    return n < w.length ? n : 0;
+  }
+  const dropLastWords = (t, n) => { const w = String(t).trim().split(/\s+/); return w.slice(0, Math.max(0, w.length - n)).join(' ').replace(/[،,.\s]+$/, ''); }
+  function voiceCommand() {
+    if (!V.on || V.cmdFired) return;
+    const said = join(V.done, V.sess);
+    if (!V.base && said && cmdOf(said) && C.msgs.some(m => m.role === 'assistant')) { V.cmdFired = true; stopListening('review'); return; }
+    if (trailingSend(join(V.base, said))) { V.cmdFired = true; V.sendNow = true; stopListening('send'); }
+  }
   function setMic() {
     const mic = $('#aiMic'), snd = $('#aiSend');
     const empty = !TA.value.trim() && !C.img;
@@ -2592,8 +2683,10 @@ if (SHARED && ADMIN) (function () {
     const ms = Date.now() - V.t0, s = Math.floor(ms / 1000), el = $('#aiTimer');
     if (el) el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     /* ما وصل ولا كلمة بعد ٧ ثواني: نعطيه حل بديل */
+    /* الاستماع التلقائي بعد سؤال المساعد: لو ما تكلّم خلال ٨ ثواني نسكّر بهدوء */
+    if (V.autoL && !V.heard && ms > 8000) { stopListening('cancel'); return; }
     const tip = $('#aiListen small');
-    if (tip && !V.heard && ms > 7000 && !V.tipShown) { V.tipShown = true; tip.innerHTML = 'ما وصلني كلامك؟ قرّب الجوال وتكلّم بصوت واضح، أو استخدم مايك الكيبورد 🎤'; tip.classList.add('warn'); }
+    if (tip && !V.autoL && !V.heard && ms > 7000 && !V.tipShown) { V.tipShown = true; tip.innerHTML = 'ما وصلني كلامك؟ قرّب الجوال وتكلّم بصوت واضح، أو استخدم مايك الكيبورد 🎤'; tip.classList.add('warn'); }
     if (ms > MAX_LISTEN) { stopListening('keep'); toast('وقّفت الاستماع بعد ٣ دقايق — راجع الكلام واضغط إرسال'); }
   }
   function startRec(restart) {
@@ -2603,15 +2696,17 @@ if (SHARED && ADMIN) (function () {
     /* الآيفون وسفاري والأندرويد: جملة جملة (أثبت)، ونعيد التشغيل تلقائياً بعد كل سكتة */
     rec.lang = 'ar-SA'; rec.interimResults = true; rec.continuous = CONT; rec.maxAlternatives = 1;
     rec.onresult = e => {
-      let t = '';
-      for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-      V.sess = t.trim(); if (V.sess) { V.heard = true; got = true; }
+      let t = '', f = '', allFinal = true;
+      for (let i = 0; i < e.results.length; i++) { t += e.results[i][0].transcript; if (e.results[i].isFinal) f += e.results[i][0].transcript; else allFinal = false; }
+      V.sess = t.trim(); V.fin = f.trim(); if (V.sess) { if (!V.heard) tone('heard'); V.heard = true; got = true; hearing(true); }
       showHeard();
+      if (allFinal || CONT) setTimeout(voiceCommand, allFinal ? 0 : 900);
     };
+    try { rec.onspeechstart = rec.onsoundstart = () => hearing(true); rec.onspeechend = () => hearing(false); } catch (e) {}
     rec.onerror = e => { V.err = e.error || 'error'; };
     rec.onend = () => {
       if (V.rec !== rec) return;
-      V.done = join(V.done, V.sess); V.sess = ''; V.rec = null;
+      V.done = join(V.done, V.sess); V.sess = ''; V.fin = ''; V.rec = null;
       const fatal = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(V.err);
       /* إعادة التشغيل التلقائي رُفضت (بعض الأجهزة تبي ضغطة): نوقف بهدوء ونخلي الكلام */
       if (restart && fatal && V.err !== 'network' && V.err !== 'audio-capture') { V.err = ''; V.want = false; V.soft = true; finishListening(); return; }
@@ -2620,12 +2715,14 @@ if (SHARED && ADMIN) (function () {
     };
     try { rec.start(); } catch (e) { V.rec = null; if (restart) { V.want = false; V.soft = true; } else V.err = 'start'; V.want = false; finishListening(); }
   }
-  function startListening() {
+  function startListening(auto) {
+    if (auto !== true) auto = false;
     if (!SR || C.busy || V.on) return;
     stopSpeak();
-    Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', heard: false, err: '', end: 'keep', t0: Date.now(), tipShown: false, soft: false });
+    Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', fin: '', heard: false, err: '', end: 'keep', t0: Date.now(), tipShown: false, soft: false, cmdFired: false, sendNow: false, autoL: !!auto });
+    $('#aiSaid').innerHTML = ''; hearing(false); tone('start');
     V.rev = false; setGoLabel();
-    const tip = $('#aiListen small'); tip.textContent = V.revOn ? 'لما تخلص اضغط «خلصت» وتقدر تراجع كلامك قبل الإرسال' : 'ولو تبي تعدّل الكلام، اضغط على المربع'; tip.classList.remove('warn');
+    const tip = $('#aiListen small'); tip.textContent = auto ? 'أنتظر ردّك… قل «طبّق» أو «إلغاء» أو اطلب شي ثاني' : (V.revOn ? 'لما تخلص اضغط «خلصت» — أو قل في آخر كلامك «أرسل» ويرسل على طول' : 'ولو تبي تعدّل الكلام، اضغط على المربع'); tip.classList.remove('warn');
     clearInterval(V.tick); V.tick = setInterval(tickTimer, 500); tickTimer();
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
     setMic(); startRec(false);
@@ -2644,9 +2741,12 @@ if (SHARED && ADMIN) (function () {
   }
   function finishListening() {
     if (!V.on) return;
-    V.on = false; clearInterval(V.tick);
+    V.on = false; clearInterval(V.tick); clearTimeout(V.hearT); $('#aiListen').classList.remove('hear');
     if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-    const text = join(V.base, join(V.done, V.sess)), err = V.err, mode = V.end;
+    if (V.end !== 'cancel') tone('stop');
+    let text = join(V.base, join(V.done, V.sess));
+    const err = V.err, mode = V.end;
+    if (V.sendNow) { const n = trailingSend(text); if (n) text = dropLastWords(text, n); }
     if (err === 'service-not-allowed') { TA.value = V.base; toast('شغّل «الإملاء» في الجوال: الإعدادات ← عام ← لوحة المفاتيح ← تمكين الإملاء، وبعدين جرّب مرة ثانية', null, 12000); }
     else if (err === 'not-allowed') { TA.value = V.base; toast('اسمح للموقع يستخدم المايكروفون (من إعدادات المتصفح)، وبعدين جرّب مرة ثانية', null, 10000); }
     else if (mode === 'cancel') TA.value = V.base;
@@ -2667,15 +2767,16 @@ if (SHARED && ADMIN) (function () {
       if (TA.value.trim()) { V.rev = true; setMic(); if (navigator.vibrate) try { navigator.vibrate([10, 60, 10]); } catch (e) {} return; }
       setMic(); if (!said) toast('ما وصلني كلامك — قرّب الجوال وجرّب مرة ثانية، أو استخدم مايك الكيبورد 🎤', null, 8000); return;
     }
+    if (V.sendNow && mode === 'send' && !err) { V.sendNow = false; V.rev = false; setMic(); if (TA.value.trim()) send(true); return; }
     if ((mode === 'keep' || mode === 'edit') && V.revOn && TA.value.trim() && said) V.rev = true;
     setMic();
     if (mode === 'send') { if (TA.value.trim()) send(V.heard); else if (!err) toast('ما وصلني كلامك — قرّب الجوال وجرّب مرة ثانية، أو استخدم مايك الكيبورد 🎤', null, 8000); }
     else if (mode === 'edit') { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} }
   }
-  $('#aiMic').addEventListener('click', startListening);
+  $('#aiMic').addEventListener('click', () => startListening(false));
   $('#aiLSend').addEventListener('click', () => stopListening(V.revOn ? 'review' : 'send'));
   $('#aiRSend').addEventListener('click', () => { if (TA.value.trim()) send(true); });
-  $('#aiRMore').addEventListener('click', () => { V.rev = false; startListening(); });
+  $('#aiRMore').addEventListener('click', () => { V.rev = false; startListening(false); });
   $('#aiREdit').addEventListener('click', () => { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} });
   $('#aiRClear').addEventListener('click', () => { TA.value = ''; V.rev = false; autoSize(); setMic(); toast('مسحته — اضغط المايك وتكلّم من جديد'); });
   $('#aiLCancel').addEventListener('click', () => stopListening('cancel'));
