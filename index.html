@@ -690,6 +690,11 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aic .acts button,.aiall button{flex:1;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 13.5px var(--font);cursor:pointer}
 .aic .acts .ok,.aiall .ok{background:#1B8A4B;border-color:#1B8A4B;color:#fff}
 .aic .acts .ed{flex:0 0 auto;padding:0 12px}
+.aic .bdg.set{background:#5F3DC4}
+.aiset .setl{margin:4px 0 6px;padding:0 18px 0 0;display:grid;gap:5px;line-height:1.6}
+.aiset .setl .m{color:var(--muted);font-size:.9em}
+.aiset .sw{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--c);vertical-align:-2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.aiset .seth{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
 .aimem{margin-top:6px;font-size:12px;color:var(--muted);background:var(--soft);border:1px dashed var(--line);border-radius:10px;padding:6px 10px}
 .aic .acts .ok.del{background:#C92A2A;border-color:#C92A2A}
 .aic .acts button:disabled,.aiall button:disabled{opacity:.55;cursor:default}
@@ -1204,7 +1209,7 @@ const CAT_KEYS = Object.keys(CATS);
 const CFG = (window.STTF_CONFIG && window.STTF_CONFIG.supabaseUrl && window.STTF_CONFIG.supabaseKey) ? window.STTF_CONFIG : null;
 const SHARED = !!CFG;
 let ADMIN = false, CAN_EDIT = true;
-const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', admin: b + '/functions/v1/sttf-admin', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
+const API = CFG ? (function () { const b = CFG.supabaseUrl.replace(/\/+$/, ''); return { rest: b + '/rest/v1/sttf_events', site: b + '/rest/v1/sttf_site?key=eq.config&select=value', admin: b + '/functions/v1/sttf-admin', h: { apikey: CFG.supabaseKey, 'Content-Type': 'application/json' } }; })() : null;
 
 /* ---------- أدوات عامة ---------- */
 const $ = (s, r) => (r || document).querySelector(s);
@@ -1270,14 +1275,37 @@ const CITIES = [['all', 'كل المدن'], ['الرياض', 'الرياض'], ['
 function cityOf(p) {
   const s = String(p || '').trim(); if (!s) return '';
   if (/^tbd$/i.test(s)) return 'tbd';
-  if (/الرياض|الملز/.test(s)) return 'الرياض';
-  if (/الأحساء|الاحساء/.test(s)) return 'الأحساء';
-  if (/مكة|مكه|الشرائع/.test(s)) return 'مكة';
-  if (/المدينة|المدينه/.test(s)) return 'المدينة';
-  if (/القطيف/.test(s)) return 'القطيف';
-  if (/المجمعة|المجمعه/.test(s)) return 'المجمعة';
+  for (const [k, rx] of CITY_RX) if (rx.test(s)) return k;
   return 'other';
 }
+/* ---------- إعدادات الموقع: الأنواع والفئات والمدن (تتغير من المساعد وتنحفظ في sttf_site) ---------- */
+const typeList = T => Object.keys(T).map(k => ({ key: k, label: T[k].label, bg: T[k].bg, fg: T[k].fg }));
+const DEF_SITE = {
+  types: { sport: typeList(TYPES), para: typeList(PARA_TYPES) },
+  cats: JSON.parse(JSON.stringify(CATS)),
+  cities: [{ key: 'الرياض', label: 'الرياض', match: 'الرياض|الملز' }, { key: 'الأحساء', label: 'الأحساء', match: 'الأحساء|الاحساء' }, { key: 'مكة', label: 'مكة المكرمة', match: 'مكة|مكه|الشرائع' }, { key: 'المدينة', label: 'المدينة المنورة', match: 'المدينة|المدينه' }, { key: 'القطيف', label: 'القطيف', match: 'القطيف' }, { key: 'المجمعة', label: 'المجمعة', match: 'المجمعة|المجمعه' }]
+};
+let SITE = {}, CITY_RX = [], SITE_CITIES = [];
+function applySite(v) {
+  SITE = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const fill = (T, list) => {
+    Object.keys(T).forEach(k => { delete T[k]; });
+    list.forEach(t => { if (!t || !t.key) return; const bg = isHex(t.bg) ? t.bg : '#868E96'; T[t.key] = { bg, fg: isHex(t.fg) ? t.fg : contrast(bg), label: t.label || t.key }; });
+  };
+  const ty = SITE.types || {};
+  fill(TYPES, Array.isArray(ty.sport) ? ty.sport : DEF_SITE.types.sport);
+  fill(PARA_TYPES, Array.isArray(ty.para) ? ty.para : DEF_SITE.types.para);
+  CAT_KEYS.forEach(k => { const o = (SITE.cats && SITE.cats[k]) || {}; Object.assign(CATS[k], DEF_SITE.cats[k]); if (o.label) CATS[k].label = o.label; if (o.short) CATS[k].short = o.short; if (isHex(o.color)) CATS[k].color = o.color; });
+  SITE_CITIES = (Array.isArray(SITE.cities) ? SITE.cities : DEF_SITE.cities).filter(c => c && c.key).map(c => ({ key: c.key, label: c.label || c.key, match: c.match || c.key }));
+  CITIES.splice(0, CITIES.length, ['all', 'كل المدن'], ...SITE_CITIES.map(c => [c.key, c.label]), ['tbd', 'لم يُحدد بعد'], ['other', 'مدن أخرى']);
+  CITY_RX = SITE_CITIES.map(c => { const w = String(c.match).split('|').map(x => x.trim()).filter(Boolean).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')); return [c.key, w.length ? new RegExp(w.join('|')) : /^\b$/]; });
+}
+/* الإعدادات الحالية كاملة بصيغة الحفظ */
+function siteNow() {
+  const cats = {}; CAT_KEYS.forEach(k => { cats[k] = { label: CATS[k].label, short: CATS[k].short, color: CATS[k].color }; });
+  return { types: { sport: typeList(TYPES), para: typeList(PARA_TYPES) }, cats, cities: SITE_CITIES.map(c => Object.assign({}, c)) };
+}
+applySite(LS.get('sttf.site', null));
 const placeTxt = p => !p ? '—' : (String(p).trim().toUpperCase() === 'TBD' ? 'المكان سيُعلن لاحقاً' : p);
 
 /* ---------- الحالة والتخزين ---------- */
@@ -2054,7 +2082,29 @@ function renderSync() {
   el.className = 'sync offline';
   el.textContent = '⚪ بدون اتصال — تعرض آخر نسخة محفوظة';
 }
+function refreshStatic() {
+  if (!CITIES.some(c => c[0] === S.city)) S.city = 'all';
+  fillSelect($('#citySel'), CITIES, S.city);
+  const ec = $('#expCat').value || 'all';
+  fillSelect($('#expCat'), [['all', 'الكل']].concat(CAT_KEYS.map(k => [k, CATS[k].short])), ec);
+  renderFilters();
+}
+function setSite(v, force) {
+  const sig = JSON.stringify(v || {});
+  if (!force && sig === JSON.stringify(SITE)) return false;
+  LS.set('sttf.site', v || {}); applySite(v || {}); refreshStatic(); render();
+  return true;
+}
+async function pullSite() {
+  if (!SHARED) return;
+  try {
+    const r = await fetch(API.site, { headers: API.h, cache: 'no-store' }); if (!r.ok) return;
+    const a = await r.json(); if (!Array.isArray(a)) return;
+    setSite(a[0] && a[0].value ? a[0].value : {});
+  } catch (e) {}
+}
 async function pullShared() {
+  pullSite();
   if (!SHARED || SYNC.busy || (DR && DR.started)) return;
   try {
     const r = await fetch(API.rest + '?select=*&order=start_date.asc', { headers: API.h, cache: 'no-store' });
@@ -2305,7 +2355,7 @@ if (SHARED && ADMIN) (function () {
   const THINK_IMG = ['يقرأ الصورة…', 'يعدّ الصفوف…', 'يستخرج المواعيد صف صف…', 'يحوّل التواريخ…', 'يطابقها مع التقويم…', 'يراجع اللي فيه شك…', 'قرّب يخلص…'];
   let THINK = THINK_TXT;
   const CHIPS = ['وش البطولات الجاية؟', 'فيه تعارضات في التقويم؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'وش اللي تتذكره عني؟'];
-  const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
+  const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع', color: 'اللون' };
 
   const store = LS.get('sttf.chat', null);
   const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0, fs: 1, ctl: null, lastImg: null, full: new Map(), thinkN: 0, thinkT: 0, partial: '', noPop: -1 };
@@ -2607,7 +2657,7 @@ if (SHARED && ADMIN) (function () {
       if (!title || !isIso(s)) return { bad: 'ينقصه العنوان أو التاريخ' };
       let e = clean(ch.end); if (!isIso(e) || e < s) e = s;
       const cat = CATS[ch.cat] ? ch.cat : 'mine', type = typesFor(cat)[clean(ch.type)] && cat !== 'study' && cat !== 'holiday' ? clean(ch.type) : '';
-      return { next: { title, start: s, end: e, time: /^\d{1,2}:\d{2}$/.test(clean(ch.time)) ? clean(ch.time) : '', place: clean(ch.place), notes: clean(ch.notes), cat, type, color: '' } };
+      return { next: { title, start: s, end: e, time: /^\d{1,2}:\d{2}$/.test(clean(ch.time)) ? clean(ch.time) : '', place: clean(ch.place), notes: clean(ch.notes), cat, type, color: isHex(ch.color) ? ch.color : '' } };
     }
     const cur = userById(ch.id);
     if (!cur) return { bad: 'الموعد غير موجود (يمكن انحذف)' };
@@ -2620,6 +2670,7 @@ if (SHARED && ADMIN) (function () {
     if (ch.time != null) n.time = /^\d{1,2}:\d{2}$/.test(clean(ch.time)) ? clean(ch.time) : '';
     if (ch.place != null) n.place = clean(ch.place);
     if (ch.notes != null) n.notes = clean(ch.notes);
+    if (isHex(ch.color)) n.color = ch.color;
     const s = isIso(clean(ch.start)) ? clean(ch.start) : cur.start;
     let e = isIso(clean(ch.end)) ? clean(ch.end) : '';
     if (!e) e = s === cur.start ? cur.end : iso(addDays(parse(s), diffDays(parse(cur.start), parse(cur.end))));
@@ -2653,6 +2704,7 @@ if (SHARED && ADMIN) (function () {
       if (n.cat !== c.cat) row('cat', catTxt(c.cat), catTxt(n.cat));
       if ((n.type || '') !== (c.type || '')) row('type', typeTxt(c.cat, c.type), typeTxt(n.cat, n.type));
       if (n.notes !== (c.notes || '')) row('notes', c.notes || '—', n.notes || '—');
+      if ((n.color || '') !== (c.color || '')) row('color', c.color || 'الافتراضي', n.color || 'الافتراضي');
     }
     return rows.join('');
   }
@@ -2687,6 +2739,77 @@ if (SHARED && ADMIN) (function () {
     } else if (st === 'applied') h += '<div class="st ok">✓ تم التطبيق' + (ch._undo ? '<button type="button" data-act="undo">تراجع</button>' : '') + '</div>';
     else if (st === 'undone') h += '<div class="st no">↩︎ تم التراجع</div>';
     else h += '<div class="st no">' + (ch._rep ? '↻ استبدلته المراجعة' : '✕ ألغيته') + '</div>';
+    return h + '</div>';
+  }
+
+  /* ===== تغييرات إعدادات الموقع (الأنواع والفئات والمدن) ===== */
+  const sw = c => isHex(c) ? '<i class="sw" style="--c:' + c + '"></i>' : '';
+  const tName = (cat, k) => { const T = typesFor(cat)[k]; return T ? T.label : k; };
+  function opTxt(o) {
+    const cs = o.cat && CATS[o.cat] ? CATS[o.cat].short : '';
+    if (o.op === 'type_add') return 'نوع جديد في «' + esc(cs) + '»: <b>' + esc(o.key) + '</b>' + (o.label && o.label !== o.key ? ' — ' + esc(o.label) : '') + ' ' + sw(o.color);
+    if (o.op === 'type_edit') return 'النوع «' + esc(o.key) + '» (' + esc(cs) + ')' + (o.to ? ' ← <b>' + esc(o.to) + '</b>' : '') + (o.label ? ' · الاسم: <b>' + esc(o.label) + '</b>' : '') + (o.color ? ' · اللون ' + sw(o.color) : '');
+    if (o.op === 'type_del') { const n = USER.filter(e => e.cat === o.cat && e.type === o.key).length; return 'حذف النوع «' + esc(tName(o.cat, o.key)) + '»' + (n ? ' <span class="m">(' + n + ' موعد بيصير بدون نوع)</span>' : ''); }
+    if (o.op === 'cat_edit') return 'الفئة «' + esc(CATS[o.cat] ? CATS[o.cat].label : o.cat) + '»' + (o.label ? ' ← <b>' + esc(o.label) + '</b>' : '') + (o.short ? ' · المختصر: <b>' + esc(o.short) + '</b>' : '') + (o.color ? ' · اللون ' + sw(o.color) : '');
+    if (o.op === 'city_add') return 'مدينة جديدة في الفلتر: <b>' + esc(o.label || o.key) + '</b>' + (o.match ? ' <span class="m">(' + esc(o.match.split('|').join('، ')) + ')</span>' : '');
+    if (o.op === 'city_edit') return 'المدينة «' + esc(o.key) + '»' + (o.to ? ' ← <b>' + esc(o.to) + '</b>' : '') + (o.label ? ' · المعروض: <b>' + esc(o.label) + '</b>' : '') + (o.match ? ' <span class="m">(' + esc(o.match.split('|').join('، ')) + ')</span>' : '');
+    if (o.op === 'city_del') return 'شيل «' + esc(o.key) + '» من فلتر المدن';
+    return '';
+  }
+  /* يطبّق التغييرات على نسخة من الإعدادات، ويرجّع اللي لازم ينتقل من المواعيد */
+  function siteWith(ops) {
+    const cfg = siteNow(), renames = [];
+    ops.forEach(o => {
+      const L = o.cat === 'sport' || o.cat === 'para' ? cfg.types[o.cat] : null;
+      if (o.op === 'type_add' && L && !L.some(t => t.key === o.key)) { const bg = isHex(o.color) ? o.color : '#868E96'; L.push({ key: o.key, label: o.label || o.key, bg, fg: contrast(bg) }); }
+      else if (o.op === 'type_edit' && L) { const t = L.find(x => x.key === o.key); if (!t) return; if (o.to && !L.some(x => x.key === o.to)) { renames.push({ cat: o.cat, from: o.key, to: o.to }); t.key = o.to; } if (o.label) t.label = o.label; if (isHex(o.color)) { t.bg = o.color; t.fg = contrast(o.color); } }
+      else if (o.op === 'type_del' && L) { const i = L.findIndex(x => x.key === o.key); if (i >= 0) { L.splice(i, 1); renames.push({ cat: o.cat, from: o.key, to: null }); } }
+      else if (o.op === 'cat_edit' && cfg.cats[o.cat]) { const c = cfg.cats[o.cat]; if (o.label) c.label = o.label; if (o.short) c.short = o.short; if (isHex(o.color)) c.color = o.color; }
+      else if (o.op === 'city_add' && !cfg.cities.some(c => c.key === o.key)) cfg.cities.push({ key: o.key, label: o.label || o.key, match: o.match || o.key });
+      else if (o.op === 'city_edit') { const c = cfg.cities.find(x => x.key === o.key); if (!c) return; if (o.to) c.key = o.to; if (o.label) c.label = o.label; else if (o.to && c.label === o.key) c.label = o.to; if (o.match) c.match = o.match; }
+      else if (o.op === 'city_del') cfg.cities = cfg.cities.filter(c => c.key !== o.key);
+    });
+    return { cfg, renames };
+  }
+  /* نحفظ الإعدادات (وننقل المواعيد لو تغيّر اسم نوع) */
+  async function saveSite(cfg, renames) {
+    let out = cfg;
+    if (SHARED) { const j = await adminCall({ action: 'config', config: cfg, renames }); out = j.config || cfg; }
+    renames.forEach(r => USER.forEach(e => { if (e.cat === r.cat && e.type === r.from) e.type = r.to || ''; }));
+    if (SHARED) LS.set('sttf.shared', USER); else saveUser();
+    setSite(out, true);
+    if (SHARED) { SYNC.sig = ''; setTimeout(pullShared, 300); }
+  }
+  async function applySettings(mi) {
+    const m = C.msgs[mi]; if (!m || m.setSt !== 'pending' || C.setBusy) return;
+    C.setBusy = true; drawMsgs(false);
+    const prev = siteNow(), ops = m.settings.slice();
+    const lost = USER.filter(e => ops.some(o => o.op === 'type_del' && o.cat === e.cat && o.key === e.type)).map(e => Object.assign({}, e));
+    const { cfg, renames } = siteWith(ops);
+    try {
+      await saveSite(cfg, renames);
+      m.setSt = 'applied'; m.setUndo = { prev, renames: renames.filter(r => r.to).map(r => ({ cat: r.cat, from: r.to, to: r.from })), lost };
+      toast('تم تغيير الإعدادات ✓', { label: 'تراجع', fn: () => undoSettings(mi) }, 12000);
+    } catch (e) { toast(e.message || 'تعذّر الحفظ — حاول مرة ثانية', null, 8000); }
+    C.setBusy = false; save(); drawMsgs(false);
+  }
+  async function undoSettings(mi) {
+    const m = C.msgs[mi]; if (!m || m.setSt !== 'applied' || !m.setUndo || C.setBusy) return;
+    C.setBusy = true; drawMsgs(false);
+    try {
+      const u = m.setUndo;
+      await saveSite(u.prev, u.renames);
+      if (u.lost && u.lost.length) { u.lost.forEach(p => { const i = USER.findIndex(x => x.id === p.id); if (i >= 0) USER[i] = p; }); persist(u.lost); }
+      m.setSt = 'undone'; delete m.setUndo; toast('رجّعت الإعدادات مثل ما كانت');
+    } catch (e) { toast(e.message || 'تعذّر التراجع', null, 8000); }
+    C.setBusy = false; save(); drawMsgs(false);
+  }
+  function setCardHtml(mi) {
+    const m = C.msgs[mi], st = m.setSt || 'pending';
+    let h = '<div class="aic aiset' + (st !== 'pending' ? ' done' : '') + '"><div class="top"><span class="bdg set">⚙️ إعدادات</span><span class="ttl">تغيير إعدادات الموقع</span></div><ul class="setl">' + m.settings.map(o => '<li>' + opTxt(o) + '</li>').join('') + '</ul>';
+    if (st === 'pending') h += '<small class="seth">يتغيّر للكل في الموقع العام والإدارة.</small><div class="acts"><button type="button" class="ok" data-set="apply" data-mi="' + mi + '"' + (C.setBusy ? ' disabled' : '') + '>' + (C.setBusy ? 'جاري الحفظ…' : 'تطبيق') + '</button><button type="button" data-set="skip" data-mi="' + mi + '">إلغاء</button></div>';
+    else if (st === 'applied') h += '<div class="st ok">✓ تم التطبيق' + (m.setUndo ? '<button type="button" data-set="undo" data-mi="' + mi + '"' + (C.setBusy ? ' disabled' : '') + '>تراجع</button>' : '') + '</div>';
+    else h += '<div class="st no">' + (st === 'undone' ? '↩︎ تم التراجع' : '✕ ألغيته') + '</div>';
     return h + '</div>';
   }
 
@@ -2761,6 +2884,8 @@ if (SHARED && ADMIN) (function () {
     const rc = e.target.closest('[data-rc]'); if (rc) { recheck(+rc.dataset.rc); return; }
     const chip = e.target.closest('.aichips button');
     if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.dataset.q || chip.textContent; send(); } return; }
+    const sb = e.target.closest('[data-set]');
+    if (sb) { const mi = +sb.dataset.mi, k = sb.dataset.set; if (k === 'apply') applySettings(mi); else if (k === 'undo') undoSettings(mi); else { const m = C.msgs[mi]; if (m && m.setSt === 'pending') { m.setSt = 'skipped'; save(); drawMsgs(false); } } return; }
     const all = e.target.closest('[data-all]');
     if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply' || all.dataset.act === 'clear') applyChanges(chs.map((c, ci) => ({ mi, ci })).filter(x => all.dataset.act === 'apply' || !chs[x.ci].doubt)); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
@@ -2904,6 +3029,7 @@ if (SHARED && ADMIN) (function () {
       const pl = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad), pend = pl.length;
       const nDbt = pl.filter(c => c.doubt).length, nAdd = pl.filter(c => c.action === 'add').length, nUpd = pl.filter(c => c.action === 'update').length, nSk = (m.skipped || []).length;
       if (m.fromImg && (pend || nSk)) h += '<div class="aisum">' + (nAdd ? '<span class="a">＋ ' + nAdd + ' جديد</span>' : '') + (nUpd ? '<span class="u">✎ ' + nUpd + ' تعديل</span>' : '') + (nDbt ? '<span class="d">🔎 ' + nDbt + ' تحتاج تأكيد</span>' : '') + (nSk ? '<span>⤼ ' + nSk + ' ما أضفتها</span>' : '') + (nAdd > 1 ? '<select data-bulkcat="' + mi + '" aria-label="غيّر الفئة لكل الجديدة"><option value="">الفئة للكل…</option>' + catPairs().map(p => '<option value="' + p[0] + '">' + esc(p[1]) + '</option>').join('') + '</select>' : '') + '</div>';
+      if ((m.settings || []).length) h += setCardHtml(mi);
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button>' + (nDbt && nDbt < pend ? '<button type="button" class="ok" data-all="' + mi + '" data-act="clear" title="يطبّق كل شي ما عدا اللي فيه شك">تطبيق الواضحة (' + (pend - nDbt) + ')</button>' : '') + '<button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
       if (nSk) h += '<details class="aiskip"><summary>⤼ صفوف شفتها وما اقترحتها (' + nSk + ')</summary><ul>' + m.skipped.map(x => '<li><bdi dir="auto">' + esc(x.src) + '</bdi>' + (x.why ? ' — <span>' + esc(x.why) + '</span>' : '') + '</li>').join('') + '</ul></details>';
@@ -2933,6 +3059,10 @@ if (SHARED && ADMIN) (function () {
       if (m.role === 'assistant' && (m.changes || []).length) {
         const ST = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
         t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') + (c.end && c.end !== c.start ? '→' + c.end : '') + (c.place ? ' في ' + c.place : '') + (c.time ? ' ' + c.time : '') + (c.cat ? ' [' + c.cat + (c.type ? '/' + c.type : '') + ']' : '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
+      }
+      if (m.role === 'assistant' && (m.settings || []).length) {
+        const SS = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
+        t += '\n[تغييرات الإعدادات: ' + m.settings.map(o => o.op + ' ' + [o.cat, o.key, o.to, o.label, o.short, o.color, o.match].filter(Boolean).join('/')).join('؛ ') + ' — ' + SS[m.setSt || 'pending'] + ']';
       }
       if (m.role === 'assistant' && m.share) t += '\n[الرسالة اللي جهّزتها:\n' + m.share + ']';
       return { role: m.role, text: t };
@@ -2977,7 +3107,9 @@ if (SHARED && ADMIN) (function () {
       if (C.partial) C.noPop = C.msgs.length;
       const skipped = (Array.isArray(j.skipped) ? j.skipped : []).filter(x => x && typeof x.src === 'string' && x.src.trim()).map(x => ({ src: x.src.trim().slice(0, 140), why: String(x.why || '').trim().slice(0, 120) })).slice(0, 80);
       if (opt && opt.of != null && C.msgs[opt.of]) (C.msgs[opt.of].changes || []).forEach(c => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; c._rep = 1; } });
-      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, skipped, fromImg: !!img, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
+      const OPS = ['type_add', 'type_edit', 'type_del', 'cat_edit', 'city_add', 'city_edit', 'city_del'];
+      const settings = (Array.isArray(j.settings) ? j.settings : []).filter(o => o && OPS.includes(o.op) && typeof o.key === 'string' || (o && o.op === 'cat_edit' && CATS[o.cat])).slice(0, 40);
+      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length || settings.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, settings, setSt: settings.length ? 'pending' : undefined, refs, sugs, share, skipped, fromImg: !!img, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
       C.lastImg = null;
     } catch (e) {
       if (e.message === '__stopped') {

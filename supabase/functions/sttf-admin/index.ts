@@ -13,10 +13,53 @@ const cors = {
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const TYPES = new Set(["أولاد", "بنات", "فردي", "ثانيا", "صعود", "كأس", "فرق", "زوجي"]);
-// البارالمبية: فرق، فردي، زوجي فقط
-const PARA_TYPES = new Set(["فرق", "فردي", "زوجي"]);
+// الأنواع الافتراضية (تتغير من «إعدادات الموقع» في جدول sttf_site)
+let TYPES = new Set(["أولاد", "بنات", "فردي", "ثانيا", "صعود", "كأس"]);
+let PARA_TYPES = new Set(["فرق", "فردي", "زوجي"]);
 const CATS = new Set(["sport", "para", "asia", "study", "holiday", "mine"]);
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+const str = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : "");
+
+/* إعدادات الموقع: الأنواع والفئات والمدن — نتحقق منها قبل الحفظ */
+function cleanConfig(c: any) {
+  if (!c || typeof c !== "object") return null;
+  const out: any = {};
+  if (c.types && typeof c.types === "object") {
+    out.types = {};
+    for (const cat of ["sport", "para"]) {
+      const arr = Array.isArray(c.types[cat]) ? c.types[cat] : null; if (!arr) continue;
+      const seen = new Set<string>(); const list: any[] = [];
+      for (const t of arr.slice(0, 24)) {
+        const key = str(t?.key, 30); if (!key || seen.has(key)) continue; seen.add(key);
+        const bg = HEX.test(t?.bg) ? t.bg : "#868E96";
+        list.push({ key, label: str(t?.label, 60) || key, bg, fg: HEX.test(t?.fg) ? t.fg : "#FFFFFF" });
+      }
+      out.types[cat] = list;
+    }
+  }
+  if (c.cats && typeof c.cats === "object") {
+    out.cats = {};
+    for (const k of CATS) {
+      const v = c.cats[k]; if (!v || typeof v !== "object") continue;
+      const o: any = {}; const l = str(v.label, 60), sh = str(v.short, 30);
+      if (l) o.label = l; if (sh) o.short = sh; if (HEX.test(v.color)) o.color = v.color;
+      if (Object.keys(o).length) out.cats[k] = o;
+    }
+  }
+  if (Array.isArray(c.cities)) {
+    const seen = new Set<string>();
+    out.cities = c.cities.slice(0, 40).map((x: any) => ({ key: str(x?.key, 30), label: str(x?.label, 40), match: str(x?.match, 200) }))
+      .filter((x: any) => x.key && !["all", "tbd", "other"].includes(x.key) && !seen.has(x.key) && seen.add(x.key))
+      .map((x: any) => ({ key: x.key, label: x.label || x.key, match: x.match || x.key }));
+  }
+  return out;
+}
+async function loadTypes() {
+  const { data } = await SB.from("sttf_site").select("value").eq("key", "config").maybeSingle();
+  const t = data?.value?.types;
+  if (t && Array.isArray(t.sport)) TYPES = new Set(t.sport.map((x: any) => x.key));
+  if (t && Array.isArray(t.para)) PARA_TYPES = new Set(t.para.map((x: any) => x.key));
+}
 const isDate = (s: unknown) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 const clip = (s: unknown, n: number) => (typeof s === "string" ? s.slice(0, n) : null);
 
@@ -55,6 +98,24 @@ Deno.serve(async (req) => {
 
   const action = body?.action;
   try {
+    await loadTypes();
+    // إعدادات الموقع: تحفظ الإعدادات كاملة، وتنقل المواعيد للنوع الجديد لو تغيّر اسمه أو انحذف
+    if (action === "config") {
+      const cfg = cleanConfig(body?.config);
+      if (!cfg) return json({ error: "إعدادات غير صالحة" }, 400);
+      const { error } = await SB.from("sttf_site").upsert({ key: "config", value: cfg, updated_at: new Date().toISOString() });
+      if (error) return json({ error: error.message }, 500);
+      let moved = 0;
+      for (const r of (Array.isArray(body?.renames) ? body.renames : []).slice(0, 40)) {
+        const cat = r?.cat === "para" ? "para" : r?.cat === "sport" ? "sport" : null;
+        const from = str(r?.from, 30), to = r?.to == null ? null : str(r?.to, 30) || null;
+        if (!cat || !from || from === to) continue;
+        const { data, error: ue } = await SB.from("sttf_events").update({ type: to }).eq("cat", cat).eq("type", from).select("id");
+        if (ue) return json({ error: ue.message }, 500);
+        moved += (data ?? []).length;
+      }
+      return json({ ok: true, config: cfg, moved });
+    }
     if (action === "save") {
       const rows = (Array.isArray(body.events) ? body.events : [body.event]).map(clean).filter(Boolean);
       if (!rows.length) return json({ error: "لا توجد مواعيد صالحة" }, 400);
