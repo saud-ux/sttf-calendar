@@ -698,6 +698,26 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 .aiempty b,.aiempty .mtip,.aiempty p{animation:aiIn .4s ease both}
 .aiempty b{animation-delay:.08s}.aiempty .mtip{animation-delay:.14s}.aiempty p{animation-delay:.2s}
 .aiempty .aichips button{animation:aiIn .35s ease both;animation-delay:calc(.26s + var(--i,0) * 60ms)}
+/* ===== شاشة الترحيب: محادثة مباشرة ===== */
+.aiempty{width:100%;max-width:460px;align-self:center;text-align:start;padding:4px 0 14px;display:flex;flex-direction:column;gap:10px}
+.aiday{align-self:center;font-size:11.5px;color:var(--muted);padding:3px 11px;border-radius:999px;background:var(--card);border:1px solid var(--line);animation:aiFade .3s ease both}
+.aiwel{display:flex;align-items:flex-end;gap:8px;align-self:flex-end;max-width:94%;animation:aiIn .38s cubic-bezier(.2,.8,.2,1) both;animation-delay:.08s}
+.aiwel .av{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;background:linear-gradient(135deg,#16313A,#1B8A4B);color:#fff}
+.aiwel .av svg{width:16px;height:16px}
+.aiwel .aib{background:var(--card);border:1px solid var(--line);border-radius:18px;border-end-end-radius:6px;padding:12px 14px;color:var(--text);font-size:calc(14.5px * var(--aifs,1));line-height:1.75}
+.aiwel .aib b{display:inline;font-size:inherit;margin:0;color:inherit;animation:none}
+.aiwel .aib .mtip.warn{display:block;margin:8px 0 0;border-radius:12px;font-size:12.5px}
+.ainx2{display:flex;gap:10px;align-items:stretch;width:100%;text-align:start;margin:10px 0 6px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--text);font-family:var(--font);cursor:pointer;transition:border-color .18s,transform .12s}
+.ainx2:hover{border-color:var(--c)}
+.ainx2:active{transform:scale(.98)}
+.ainx2 .bar{width:4px;border-radius:2px;background:var(--c);flex:none}
+.ainx2 .t{font-size:calc(13.5px * var(--aifs,1));line-height:1.6}
+.ainx2 .t b{display:block}
+.ainx2 .t span{color:var(--muted)}
+.aichips.qr{display:flex;flex-direction:column;align-items:flex-end;gap:8px;margin-inline-end:38px}
+.aichips.qr button{border:1px solid #9CCBB0;background:transparent;color:#1B6E3D;border-radius:18px;border-end-end-radius:6px;padding:9px 14px;font-weight:600;text-align:start}
+.aichips.qr button:hover{background:#E6F4EC;border-color:#1B8A4B}
+@media (prefers-color-scheme:dark){.aichips.qr button{border-color:#2F6A4B;color:#8FE0B0}.aichips.qr button:hover{background:#173A28}}
 .aichips button,.aispk,.aic .acts button,.aiall button,#aiModel button{transition:background-color .18s,border-color .18s,color .18s,transform .12s}
 .aichips button:active,.aispk:active,.aic .acts button:active,.aiall button:active,#aiForm .ib:active{transform:scale(.95)}
 #aiModel,#aiListen,#aiImgPrev{animation:aiDrop .22s ease both}
@@ -2135,7 +2155,7 @@ if (SHARED && ADMIN) (function () {
   const ICON_MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const ICON_STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
   const THINK = ['يقرأ التقويم…', 'يفكّر…', 'يجهّز الرد…', 'قرّب يخلص…'];
-  const CHIPS = ['وش البطولات الجاية؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'فيه تعارضات في التقويم؟', 'وش اللي تتذكره عني؟', 'أضف مواعيد من صورة أو PDF'];
+  const CHIPS = ['وش البطولات الجاية؟', 'فيه تعارضات في التقويم؟', 'جهّز رسالة واتساب بمواعيد الشهر', 'أضف مواعيد من صورة أو PDF', 'وش اللي تتذكره عني؟'];
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
@@ -2497,7 +2517,7 @@ if (SHARED && ADMIN) (function () {
     const spk = e.target.closest('.aispk');
     if (spk) { const mi = +spk.dataset.mi; if (V.speaking === mi) stopSpeak(); else { unlockTTS(); speak(spokenFor(C.msgs[mi]), mi); } return; }
     const chip = e.target.closest('.aichips button');
-    if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.textContent; send(); } return; }
+    if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.dataset.q || chip.textContent; send(); } return; }
     const all = e.target.closest('[data-all]');
     if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply') applyChanges(chs.map((c, ci) => ({ mi, ci }))); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
@@ -2600,8 +2620,17 @@ if (SHARED && ADMIN) (function () {
     if (!C.msgs.length && !C.busy) {
       const nx = getAllEvents({ cats: ['sport', 'para', 'asia'], city: 'all' }).find(e => e.end >= iso(today()));
       const nd = nx ? diffDays(today(), parse(nx.start)) : 0;
-      M.innerHTML = '<div class="aiempty"><div class="big">' + ICON_SPARK + '</div><b>هلا! وش تبي نعدّل؟</b>' + (SR ? '<div class="mtip">🎤 اضغط زر المايك الأخضر تحت وتكلّم</div>' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') + (nx ? '<button type="button" class="airef nx" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="sw"></span><span class="t"><small>' + (nd <= 0 ? 'جارية الحين' : nd === 1 ? 'أقرب بطولة: بكرة' : 'أقرب بطولة: بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم')) + '</small>' + esc(nx.title) + '</span><span class="d">' + esc(shortRange(nx)) + '</span></button>' : '') + '<p>اكتب طلبك أو أرسل صورة جدول أو ملف PDF، وأنا أقترح التعديلات وأنت تعتمدها.<br>ما يتغيّر شي في التقويم إلا بعد ما تضغط «تطبيق».</p><div class="aichips">' +
-        CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
+      const hr = new Date().getHours(), hi = hr < 12 ? 'صباح الخير!' : 'مساء الخير!';
+      const lead = !nx ? 'ما فيه بطولات جاية في التقويم.' : nd <= 0 ? 'فيه بطولة جارية الحين:' : nd === 1 ? 'عندك بطولة <b>بكرة</b>:' : 'أقرب بطولة <b>بعد ' + nd + (nd <= 10 ? ' أيام' : ' يوم') + '</b>:';
+      const dayTxt = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+      M.innerHTML = '<div class="aiempty"><div class="aiday">اليوم · ' + esc(dayTxt) + '</div>' +
+        '<div class="aiwel"><div class="aib">' + hi + ' ' + lead +
+        (nx ? '<button type="button" class="ainx2" data-ref="' + esc(nx.id) + '" style="--c:' + nx.bg + '"><span class="bar"></span><span class="t"><b>' + esc(nx.title) + '</b><span>' + esc(shortRange(nx)) + (nx.place ? ' · ' + esc(shortPlace(nx.place)) : '') + '</span></span></button>' : '<br>') +
+        'وش تبي نسوي؟ ' + (SR ? 'تقدر تكتب، تتكلم، أو ترسل صورة جدول.' : 'اكتب طلبك أو أرسل صورة جدول.') +
+        (SR ? '' : '<div class="mtip warn">المايك ما يشتغل في هذا المتصفح — افتح الرابط في سفاري أو كروم، أو استخدم مايك الكيبورد</div>') +
+        '</div><div class="av">' + ICON_SPARK + '</div></div>' +
+        '<div class="aichips qr">' + CHIPS.map((c, i) => '<button type="button" style="--i:' + i + '" data-q="' + esc(c) + '"' + (c.includes('صورة') ? ' data-img="1"' : '') + '>' + esc(c) + '</button>').join('') + '</div></div>';
+      M.scrollTop = 0;
       return;
     }
     let h = '', fresh = false;
