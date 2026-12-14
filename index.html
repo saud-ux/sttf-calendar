@@ -633,27 +633,37 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 #aiForm .mic:hover{background:#177A42}
 #aiForm .mic.on{background:#C92A2A;animation:aipulse 1.2s infinite}
 @keyframes aipulse{0%{box-shadow:0 0 0 0 rgba(201,42,42,.5)}100%{box-shadow:0 0 0 14px rgba(201,42,42,0)}}
-#aiListen{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-#aiListen .lh{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:calc(14.5px * var(--aifs,1));color:#C92A2A}
-#aiListen .wv{display:inline-flex;align-items:center;gap:3px;height:20px}
-#aiListen .wv i{width:4px;height:6px;border-radius:2px;background:#C92A2A;animation:aiWave 1s ease-in-out infinite}
-#aiListen .wv i:nth-child(2){animation-delay:.15s}#aiListen .wv i:nth-child(3){animation-delay:.3s}#aiListen .wv i:nth-child(4){animation-delay:.45s}#aiListen .wv i:nth-child(5){animation-delay:.6s}
-@keyframes aiWave{0%,100%{height:6px}50%{height:20px}}
-#aiListen .lh b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;min-width:34px}
-#aiListen .lb{display:flex;gap:8px}
-#aiListen .lb button{height:54px;border-radius:14px;font:700 calc(16px * var(--aifs,1)) var(--font);cursor:pointer;border:1px solid var(--line);background:var(--soft);color:var(--text);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s}
-#aiListen .lb button:active{transform:scale(.97)}
-#aiListen .lb .go{flex:2;background:#1B8A4B;border-color:#1B8A4B;color:#fff}
-#aiListen .lb .go svg{width:20px;height:20px}
-#aiListen .lb .x{flex:1}
-#aiListen small{text-align:center;color:var(--muted);font-size:12px}
-#aiListen:not(.hear) .wv i{animation-duration:2.4s;opacity:.45}
-#aiListen.hear .wv i{animation-duration:.55s}
+#aiListen{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin-top:2px}
+#aiForm.lis .row{display:none}
+#aiListen .said{min-height:1.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;text-align:center;padding:12px 14px;border-radius:18px;background:var(--bg);border:1px solid var(--line);font-size:calc(18px * var(--aifs,1));font-weight:700;line-height:1.6;color:var(--text);cursor:text;transition:border-color .2s}
+#aiListen .said:empty::before{content:'تكلّم… كلامك بيطلع هنا';color:var(--muted);font-weight:500;font-size:.88em}
+#aiListen.hear .said{border-color:#1B8A4B}
+#aiListen .said i{font-style:normal;color:var(--muted)}
+#aiListen .wv{display:flex;align-items:center;justify-content:center;gap:4px;height:34px}
+#aiListen .wv i{width:4px;height:5px;border-radius:3px;background:#1B8A4B;opacity:.35;transition:opacity .25s}
+#aiListen.hear .wv i{opacity:1;animation:aiWave2 .9s ease-in-out infinite}
+#aiListen:not(.hear) .wv i{animation:aiIdle 2.2s ease-in-out infinite}
+#aiListen .wv i:nth-child(1){animation-delay:-0.00s;--h:8px}#aiListen .wv i:nth-child(2){animation-delay:-0.37s;--h:12px}#aiListen .wv i:nth-child(3){animation-delay:-0.74s;--h:18px}#aiListen .wv i:nth-child(4){animation-delay:-0.21s;--h:24px}#aiListen .wv i:nth-child(5){animation-delay:-0.58s;--h:14px}#aiListen .wv i:nth-child(6){animation-delay:-0.05s;--h:30px}#aiListen .wv i:nth-child(7){animation-delay:-0.42s;--h:20px}#aiListen .wv i:nth-child(8){animation-delay:-0.79s;--h:26px}#aiListen .wv i:nth-child(9){animation-delay:-0.26s;--h:34px}#aiListen .wv i:nth-child(10){animation-delay:-0.63s;--h:22px}#aiListen .wv i:nth-child(11){animation-delay:-0.10s;--h:30px}#aiListen .wv i:nth-child(12){animation-delay:-0.47s;--h:34px}#aiListen .wv i:nth-child(13){animation-delay:-0.84s;--h:30px}#aiListen .wv i:nth-child(14){animation-delay:-0.31s;--h:22px}#aiListen .wv i:nth-child(15){animation-delay:-0.68s;--h:34px}#aiListen .wv i:nth-child(16){animation-delay:-0.15s;--h:26px}#aiListen .wv i:nth-child(17){animation-delay:-0.52s;--h:20px}#aiListen .wv i:nth-child(18){animation-delay:-0.89s;--h:30px}#aiListen .wv i:nth-child(19){animation-delay:-0.36s;--h:14px}#aiListen .wv i:nth-child(20){animation-delay:-0.73s;--h:24px}#aiListen .wv i:nth-child(21){animation-delay:-0.20s;--h:18px}#aiListen .wv i:nth-child(22){animation-delay:-0.57s;--h:12px}#aiListen .wv i:nth-child(23){animation-delay:-0.04s;--h:8px}
+@keyframes aiWave2{0%,100%{height:5px}50%{height:var(--h,20px)}}
+@keyframes aiIdle{0%,100%{height:5px}50%{height:9px}}
+#aiListen .lh{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:calc(14px * var(--aifs,1));color:var(--muted)}
+#aiListen .lh .dot{width:8px;height:8px;border-radius:50%;background:#E03131;animation:aiBlink 1.2s ease-in-out infinite}
+@keyframes aiBlink{50%{opacity:.25}}
 #aiListen .lh .st{transition:color .2s}
 #aiListen.hear .lh .st{color:#1B8A4B}
-#aiListen .said{min-height:1.4em;text-align:center;font-size:calc(17px * var(--aifs,1));font-weight:700;line-height:1.5;color:var(--text);max-height:4.5em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-#aiListen .said:empty{display:none}
-#aiListen .said i{font-style:normal;color:var(--muted)}
+@media (prefers-color-scheme:dark){#aiListen.hear .lh .st{color:#8FE0B0}#aiListen .wv i{background:#3CC37A}#aiListen.hear .said{border-color:#3CC37A}}
+#aiListen .lh b{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;min-width:34px}
+#aiListen .lb{display:flex;align-items:center;gap:10px}
+#aiListen .lb button{cursor:pointer;font-family:var(--font);transition:transform .12s,background-color .18s}
+#aiListen .lb button:active{transform:scale(.95)}
+#aiListen .lb .sd{width:64px;height:60px;flex:none;border-radius:18px;border:1px solid var(--line);background:var(--soft);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:700}
+#aiListen .lb .sd svg{width:20px;height:20px}
+#aiListen .lb .go{flex:1;height:60px;border-radius:20px;border:0;background:#1B8A4B;color:#fff;font:700 calc(17px * var(--aifs,1)) var(--font);display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 0 0 rgba(27,138,75,.5)}
+#aiListen.hear .lb .go{animation:aiRing 1.4s ease-out infinite}
+@keyframes aiRing{0%{box-shadow:0 0 0 0 rgba(27,138,75,.45)}100%{box-shadow:0 0 0 12px rgba(27,138,75,0)}}
+#aiListen .lb .go svg{width:21px;height:21px}
+#aiListen .lb .go:disabled{opacity:.7}
+#aiListen small{text-align:center;color:var(--muted);font-size:12px;line-height:1.6}
 #aiReview{display:flex;flex-direction:column;gap:8px;margin-top:8px;animation:aiDrop .22s ease both}
 #aiReview .rh{text-align:center;font-weight:700;font-size:calc(14px * var(--aifs,1));color:#1B6E3D}
 #aiReview .rb{display:flex;gap:8px}
@@ -1231,6 +1241,7 @@ function render() {
   $('#btnPrev').style.visibility = $('#btnNext').style.visibility = S.view === 'list' ? 'hidden' : '';
   renderTitle();
   if (S.view === 'month') renderMonth(); else if (S.view === 'year') renderYear(); else renderList();
+  if (window.__aiRender) window.__aiRender();
   if (ANIM && !REDUCED && S.view !== 'list') { const w = VIEW.firstElementChild; if (w) w.classList.add(ANIM); }
   ANIM = '';
   renderLegend(); renderFilterCounts(); renderOverRow(); renderLive();
@@ -2185,9 +2196,11 @@ if (SHARED && ADMIN) (function () {
     '<textarea id="aiText" rows="1" placeholder="اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع"></textarea>' +
     '<button type="submit" class="ib send" id="aiSend" aria-label="إرسال" title="إرسال">' + ICON_SEND + '</button>' +
     '<button type="button" class="ib mic" id="aiMic" hidden></button></div>' +
-    '<div id="aiListen" hidden><div class="lh"><span class="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="st" id="aiLState">أسمعك… تكلّم براحتك</span><b id="aiTimer">0:00</b></div><div class="said" id="aiSaid" aria-live="polite"></div>' +
-    '<div class="lb"><button type="button" class="x" id="aiLCancel">✕ إلغاء</button><button type="button" class="go" id="aiLSend">إرسال ' + ICON_SEND + '</button></div>' +
-    '<small>ولو تبي تعدّل الكلام، اضغط على المربع</small></div>' +
+    '<div id="aiListen" hidden><div class="said" id="aiSaid" aria-live="polite" role="button" tabindex="0" title="اضغط عشان تعدّل الكلام"></div>' +
+    '<div class="wv" aria-hidden="true">' + '<i></i>'.repeat(23) + '</div>' +
+    '<div class="lh"><span class="dot" aria-hidden="true"></span><span class="st" id="aiLState">أسمعك… تكلّم براحتك</span><b id="aiTimer">0:00</b></div>' +
+    '<div class="lb"><button type="button" class="sd" id="aiLCancel">' + ICON_X + '<span>إلغاء</span></button><button type="button" class="go" id="aiLSend">إرسال ' + ICON_SEND + '</button><button type="button" class="sd" id="aiLEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg><span>كتابة</span></button></div>' +
+    '<small>ولو تبي تعدّل الكلام، اضغط على الكلام فوق</small></div>' +
     '<div id="aiReview" hidden><div class="rh">✏️ هذا اللي فهمته — راجعه قبل ما ترسله</div>' +
     '<button type="button" class="go" id="aiRSend">أرسل ' + ICON_SEND + '</button>' +
     '<div class="rb"><button type="button" id="aiRMore">🎤 كمّل كلام</button><button type="button" id="aiREdit">⌨️ عدّل بالكتابة</button><button type="button" id="aiRClear">🗑️ امسح</button></div></div></form>';
@@ -2196,13 +2209,13 @@ if (SHARED && ADMIN) (function () {
   P.style.setProperty('--aifs', C.fs);
 
   function openPanel() {
-    clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false;
+    clearTimeout(C.hideT); C.open = true; C.seen = C.msgs.length; P.hidden = false; try { sessionStorage.setItem('sttf.aiOpen', '1'); } catch (e) {}
     void P.offsetWidth; document.body.classList.add('ai-anim', 'ai-open'); P.classList.add('show'); unlockTTS(); setMic();
     drawMsgs(); scrollEnd();
     if (!C.model) loadModel();
     if (matchMedia('(min-width:900px)').matches) setTimeout(() => TA.focus(), 50);
   }
-  function closePanel() { if (V.on) stopListening('keep'); stopSpeak(); C.open = false; P.classList.remove('show'); document.body.classList.remove('ai-open'); fab.focus();
+  function closePanel() { if (V.on) stopListening('keep'); stopSpeak(); C.open = false; try { sessionStorage.removeItem('sttf.aiOpen'); } catch (e) {} P.classList.remove('show'); document.body.classList.remove('ai-open'); fab.focus();
     clearTimeout(C.hideT); C.hideT = setTimeout(() => { if (!C.open) P.hidden = true; }, REDUCED ? 0 : 360); }
   fab.addEventListener('click', openPanel);
   $('#aiClose').addEventListener('click', closePanel);
@@ -2851,7 +2864,7 @@ if (SHARED && ADMIN) (function () {
     snd.hidden = V.on || rv || (!!SR && empty);
     mic.innerHTML = ICON_MIC;
     mic.setAttribute('aria-label', 'اضغط وتكلّم'); mic.title = 'اضغط وتكلّم';
-    $('#aiListen').hidden = !V.on;
+    $('#aiListen').hidden = !V.on; $('#aiForm').classList.toggle('lis', V.on);
     TA.placeholder = V.on ? 'تكلّم… كلامك بيطلع هنا' : (SR ? 'اكتب طلبك أو اضغط المايك وتكلّم' : 'اكتب طلبك… مثلاً: أجّل التجمع الثالث أسبوع');
   }
   function tickTimer() {
@@ -2897,12 +2910,12 @@ if (SHARED && ADMIN) (function () {
     Object.assign(V, { on: true, want: true, base: TA.value.trim(), done: '', sess: '', fin: '', heard: false, err: '', end: 'keep', t0: Date.now(), tipShown: false, soft: false, cmdFired: false, sendNow: false, autoL: !!auto });
     $('#aiSaid').innerHTML = ''; hearing(false); tone('start');
     V.rev = false; setGoLabel();
-    const tip = $('#aiListen small'); tip.textContent = auto ? 'أنتظر ردّك… قل «طبّق» أو «إلغاء» أو اطلب شي ثاني' : (V.revOn ? 'لما تخلص اضغط «خلصت» — أو قل في آخر كلامك «أرسل» ويرسل على طول' : 'ولو تبي تعدّل الكلام، اضغط على المربع'); tip.classList.remove('warn');
+    const tip = $('#aiListen small'); tip.textContent = auto ? 'أنتظر ردّك… قل «طبّق» أو «إلغاء» أو اطلب شي ثاني' : (V.revOn ? 'لما تخلص اضغط «خلصت» — أو قل في آخر كلامك «أرسل» ويرسل على طول' : 'ولو تبي تعدّل الكلام، اضغط على الكلام فوق'); tip.classList.remove('warn');
     clearInterval(V.tick); V.tick = setInterval(tickTimer, 500); tickTimer();
     if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
     setMic(); startRec(false);
   }
-  function setGoLabel() { const go = $('#aiLSend'); go.disabled = false; go.innerHTML = V.revOn ? '✓ خلصت' : 'إرسال ' + ICON_SEND; }
+  function setGoLabel() { const go = $('#aiLSend'); go.disabled = false; go.innerHTML = V.revOn ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg> خلصت' : 'إرسال ' + ICON_SEND; }
   /* mode: send = أرسل، review = راجعه قبل الإرسال، cancel = امسح اللي انقال، keep/edit = خلّ الكلام في المربع */
   function stopListening(mode) {
     if (!V.on) return;
@@ -2955,9 +2968,16 @@ if (SHARED && ADMIN) (function () {
   $('#aiREdit').addEventListener('click', () => { TA.focus(); try { TA.setSelectionRange(TA.value.length, TA.value.length); } catch (e) {} });
   $('#aiRClear').addEventListener('click', () => { TA.value = ''; V.rev = false; autoSize(); setMic(); toast('مسحته — اضغط المايك وتكلّم من جديد'); });
   $('#aiLCancel').addEventListener('click', () => stopListening('cancel'));
+  $('#aiLEdit').addEventListener('click', () => stopListening('edit'));
+  $('#aiSaid').addEventListener('click', () => { if (V.on) stopListening('edit'); });
+  $('#aiSaid').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && V.on) { e.preventDefault(); stopListening('edit'); } });
   TA.addEventListener('pointerdown', () => { if (V.on) stopListening('edit'); });
   TA.addEventListener('input', setMic);
   window.__aiSetMic = setMic;
+  /* لو كان المساعد مفتوح وحدّثت الصفحة: يرجع مفتوح، وشاشة الترحيب تتحدث لما توصل المواعيد */
+  window.__aiRender = () => { if (C.open && !C.msgs.length && !C.busy) drawMsgs(); };
+  let wasOpen = false; try { wasOpen = sessionStorage.getItem('sttf.aiOpen') === '1'; } catch (e) {}
+  if (wasOpen) openPanel();
   /* «اسأل المساعد» من تفاصيل أي موعد */
   window.__aiAsk = ev => {
     closeDlg($('#dlgDetails')); if (!C.open) openPanel();
