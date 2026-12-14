@@ -266,9 +266,9 @@ select,input[type=text],input[type=date],input[type=time],input[type=password],i
 /* التذييل المميز */
 footer.credit{position:relative;overflow:hidden;background:linear-gradient(160deg,#0F2329 0%,#16313A 55%,#1B5E3B 100%);color:#fff;padding:30px 18px calc(30px + env(safe-area-inset-bottom));text-align:center;margin-top:14px;border-radius:30px 30px 0 0;transition:padding .3s}
 .cr-org{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
-.cr-logo{display:grid;place-items:center;width:130px;height:118px;border-radius:50%;background:radial-gradient(circle,rgba(139,227,176,.2),rgba(139,227,176,0) 68%);margin-bottom:4px}
-.cr-logo img{width:104px;height:auto;filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transform:rotate(-8deg);animation:paddle 6s ease-in-out infinite}
-@keyframes paddle{50%{transform:rotate(-2deg) translateY(-5px)}}
+.cr-logo{display:grid;place-items:center;width:104px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(139,227,176,.2),rgba(139,227,176,0) 68%);margin-bottom:4px}
+.cr-logo img{width:70px;height:auto;filter:drop-shadow(0 8px 12px rgba(0,0,0,.4));animation:paddle 6s ease-in-out infinite}
+@keyframes paddle{50%{transform:translateY(-5px) rotate(4deg)}}
 @media (prefers-reduced-motion:reduce){.cr-logo img{animation:none}}
 .cr-t{font-weight:800;font-size:16px;line-height:1.5;max-width:420px}
 .cr-s{font-size:12.5px;opacity:.72}
@@ -1069,7 +1069,7 @@ body.fab-dock #aiFab span:not(.dot){max-width:0;opacity:0}
   </section>
 </main>
 
-<footer class="credit" id="credit"><div class="cr-org"><span class="cr-logo"><img src="icons/paddle.png" alt="" width="104" height="97" loading="lazy"></span><div class="cr-t">البرنامج الزمني للاتحاد السعودي لكرة الطاولة</div><div class="cr-s">موسم 2026 / 2027</div></div><div class="cr-hr"></div><div class="cr-in"><span class="cr-lbl">تصميم وبرمجة</span><span class="cr-name">المبرمج سعود الحمد</span></div><span class="cr-line"></span></footer>
+<footer class="credit" id="credit"><div class="cr-org"><span class="cr-logo"><img src="icons/paddle.png" alt="" width="70" height="83" loading="lazy"></span><div class="cr-t">البرنامج الزمني للاتحاد السعودي لكرة الطاولة</div><div class="cr-s">موسم 2026 / 2027</div></div><div class="cr-hr"></div><div class="cr-in"><span class="cr-lbl">تصميم وبرمجة</span><span class="cr-name">المبرمج سعود الحمد</span></div><span class="cr-line"></span></footer>
 
 <div id="printSheet"></div>
 <div id="toasts" aria-live="assertive"></div>
