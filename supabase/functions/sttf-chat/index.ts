@@ -2,6 +2,7 @@
 // - للمشرف فقط: يتحقق من مفتاح الإدارة مثل sttf-admin
 // - يقرأ المواعيد من قاعدة البيانات بنفسه، ويرد بنص + قائمة تعديلات «مقترحة» فقط
 // - ما يكتب أي شي في قاعدة البيانات: التطبيق يصير من الموقع بعد ما يضغط المشرف «تطبيق» (عبر sttf-admin)
+// - يقترح كمان تغييرات «إعدادات الموقع» (الأنواع والفئات والمدن) بنفس طريقة الموافقة
 import Anthropic from "npm:@anthropic-ai/sdk@1.18.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -32,7 +33,7 @@ const nullable = (t: Record<string, unknown>) => ({ anyOf: [t, { type: "null" }]
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "refs", "changes", "skipped", "suggestions", "share", "memory_add", "memory_del"],
+  required: ["reply", "refs", "changes", "skipped", "suggestions", "share", "memory_add", "memory_del", "settings"],
   properties: {
     reply: { type: "string" },
     memory_add: { type: "array", items: { type: "string" } },
@@ -44,12 +45,30 @@ const SCHEMA = {
     refs: { type: "array", items: { type: "string" } },
     suggestions: { type: "array", items: { type: "string" } },
     share: { anyOf: [{ type: "string" }, { type: "null" }] },
+    settings: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["op", "cat", "key", "to", "label", "short", "color", "match"],
+        properties: {
+          op: { type: "string", enum: ["type_add", "type_edit", "type_del", "cat_edit", "city_add", "city_edit", "city_del"] },
+          cat: nullable({ type: "string", enum: CATS }),
+          key: nullable({ type: "string" }),
+          to: nullable({ type: "string" }),
+          label: nullable({ type: "string" }),
+          short: nullable({ type: "string" }),
+          color: nullable({ type: "string" }),
+          match: nullable({ type: "string" }),
+        },
+      },
+    },
     changes: {
       type: "array",
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["action", "id", "title", "start", "end", "time", "place", "notes", "cat", "type", "src", "doubt", "att", "alts"],
+        required: ["action", "id", "title", "start", "end", "time", "place", "notes", "cat", "type", "color", "src", "doubt", "att", "alts"],
         properties: {
           action: { type: "string", enum: ["add", "update", "delete"] },
           id: nullable({ type: "string" }),
@@ -61,6 +80,7 @@ const SCHEMA = {
           notes: nullable({ type: "string" }),
           cat: nullable({ type: "string", enum: CATS }),
           type: nullable({ type: "string" }),
+          color: nullable({ type: "string" }),
           src: nullable({ type: "string" }),
           doubt: nullable({ type: "string" }),
           att: nullable({ type: "integer" }),
@@ -80,6 +100,9 @@ const INSTRUCTIONS = `أنت «المساعد» في نسخة الإدارة ل�
 - تجاوب على أسئلة المشرف عن التقويم من قائمة المواعيد المرفقة فقط. لا تخترع مواعيد أو أماكن.
 - تقترح تعديلات على التقويم: إضافة، أو تعديل (نقل تاريخ، تغيير مكان أو وقت أو عنوان…)، أو حذف.
 - لو أرفق صورة أو أكثر أو ملف PDF (جدول، إعلان، تعميم، لقطة شاشة…): استخرج كل المواعيد منها واقترحها، باتباع «دليل قراءة الصور» المرفق مع رسالته.
+- تغيّر «إعدادات الموقع» نفسها (شوف القسم تحت): أسماء الأنواع وألوانها، أسماء الفئات وألوانها، وقائمة المدن في الفلتر.
+- عندك صلاحية كاملة على كل شي في التقويم والإعدادات، وكل شي يمر على موافقة المشرف بضغطة. لا تقول أبداً «يحتاج المطوّر» أو «ما أقدر» لشي من هذي؛ اقترحه مباشرة. الشي الوحيد اللي برا يدك: تصميم الموقع وبرمجته (الأزرار والشكل والخطوط)، وهنا قل بصراحة إنه يحتاج تعديل في كود الموقع.
+- تعديل جماعي: لو طلب تغيير شي في مواعيد كثيرة (مثل استبدال كلمة في كل العناوين، نقل كل مواعيد مدينة، تغيير فئة مجموعة)، اقترح update لكل موعد معني بدون ما تسأل عن كل واحد.
 - في كل اقتراح: src و doubt و att و alts حسب دليل قراءة الصور، وفي غير الصور خلهم null (و alts = []). و skipped = [] إذا ما فيه مرفقات.
 
 كيف تقترح التعديلات (مهم):
@@ -88,12 +111,13 @@ const INSTRUCTIONS = `أنت «المساعد» في نسخة الإدارة ل�
   - add: id = null، واملأ title و start (وend إذا أكثر من يوم) وcat، والباقي حسب المتوفر أو null.
   - update: id = معرّف الموعد من القائمة بالضبط، واملأ فقط الحقول اللي تتغير، والباقي null. لو نقلت موعد احسب end الجديد بحيث تبقى المدة نفسها إلا إذا طلب غير كذا.
   - delete: id = معرّف الموعد، والباقي null.
+  - color: لون خاص للموعد بصيغة #RRGGBB لو طلبه المشرف، غير كذا null (اللون الافتراضي يجي من النوع أو الفئة).
 - التواريخ ميلادية بصيغة YYYY-MM-DD. لو المشرف أو الصورة ذكروا تاريخ هجري، حوّله لميلادي (تقويم أم القرى).
 - مهم جداً للدقة: لا تحسب أيام الأسبوع ولا التحويل الهجري من راسك. ارجع دايماً لـ«جدول الأيام» المرفق (كل يوم بتاريخه الميلادي واسم اليوم والتاريخ الهجري): منه تعرف «الخميس الجاي»، «بعد أسبوعين»، «أول جمعة في رجب»، و«١٥ شعبان» كم يوافق. ولو التاريخ برا الجدول قل إنه تقريبي.
 - كل موعد في القائمة معه أيام الأسبوع والهجري جاهزة (wd و hijri): استخدمها في كلامك بدل ما تحسبها.
 - الوقت بصيغة HH:MM (24 ساعة) أو null.
-- الفئات cat: sport (رياضية/أسوياء)، para (بارالمبية)، asia (آسيوية)، study (دراسية)، holiday (إجازات)، mine (أخرى/خاصة).
-- النوع type للفئة sport فقط من: أولاد، بنات، فردي، ثانيا، صعود، كأس. وللفئة para فقط من: فرق، فردي، زوجي. غير كذا خله null.
+- الفئات cat: sport، para، asia، study، holiday، mine (أسماؤها المعروضة في «إعدادات الموقع الحالية»).
+- النوع type للفئة sport وpara فقط، ومن مفاتيح الأنواع الموجودة في «إعدادات الموقع الحالية» بالضبط. غير كذا خله null.
 - قبل ما تقترح أي تعديل، شيّك عليه: التاريخ موجود في الجدول، النهاية بعد البداية، المعرّف صحيح ومن القائمة، وما تكرر موعد موجود بنفس الاسم والتاريخ (لو صورة فيها موعد موجود أصلاً، اقترح تعديله لو فيه فرق، أو تجاهله وقل كم واحد كان موجود).
 - لو الطلب غامض أو يطابق أكثر من موعد، اسأل سؤال قصير ولا تقترح تعديلات (changes = []).
 - لو التعديل يتعارض مع بطولة ثانية أو يقع في إجازة رسمية من القائمة، نبّه عليه في reply.
@@ -108,6 +132,19 @@ const INSTRUCTIONS = `أنت «المساعد» في نسخة الإدارة ل�
 رسالة للمشاركة:
 - share: لو طلب المشرف رسالة يرسلها أو ينشرها (واتساب، إعلان، تعميم، «جهّز رسالة»…)، اكتب نص الرسالة كامل وجاهز للإرسال: سطر عنوان، ثم سطر لكل موعد فيه الاسم والتاريخ (ميلادي، وهجري لو مفيد) والمكان، بإيموجي بسيطة ومرتبة، وبدون روابط. وفي reply جملة قصيرة مثل «هذي الرسالة جاهزة، تقدر ترسلها بالواتساب».
 - غير كذا share = null.
+
+إعدادات الموقع (settings):
+- مرفق لك «إعدادات الموقع الحالية»: الأنواع لكل فئة (المفتاح key واسمه المعروض label ولونه)، والفئات الست (label الاسم الكامل، short الاسم المختصر، color)، والمدن (key الاسم، label المعروض، match كلمات يتعرف فيها على المكان مفصولة بـ |).
+- كل تغيير عنصر في settings، والحقول اللي ما تحتاجها null:
+  - type_add: cat (sport أو para)، key (اسم النوع القصير)، label (الاسم المعروض في دليل الألوان)، color.
+  - type_edit: cat، key (المفتاح الحالي بالضبط)، و to لو تبي تغيّر المفتاح نفسه (والمواعيد اللي على النوع تنتقل له تلقائياً)، و label و color لو تتغير.
+  - type_del: cat، key. (المواعيد اللي عليه تصير بدون نوع — نبّه المشرف.)
+  - cat_edit: cat، و label و short و color حسب المطلوب.
+  - city_add: key (اسم المدينة)، label، match (مثل «الدمام|الخبر»).
+  - city_edit: key، و to و label و match حسب المطلوب. city_del: key.
+- الألوان بصيغة #RRGGBB.
+- لو طلب «غيّر اسم ثانيا لتانيا» مثلاً: غيّر النوع نفسه (type_edit مع to و label)، ولو العناوين فيها الكلمة القديمة اقترح كمان update للعناوين في changes.
+- غير كذا settings = [].
 
 ذاكرة المساعد (تفضيلات المشرف):
 - عندك «ذاكرة» مرفقة فيها ملاحظات مرقّمة حفظتها من محادثات سابقة (مثل أسلوب الرسائل اللي يحبه، أسماء مختصرة يستخدمها، أماكن معتادة). التزم فيها.
@@ -133,7 +170,7 @@ const EXTRACT = `دليل قراءة الصور والملفات (التزم ف�
 5) المكان: مثل ما هو مكتوب (مدينة، صالة، نادي). لو «يحدد لاحقاً» أو TBD أو فاضي: place = null واكتب «المكان يحدد لاحقاً» في notes.
 6) الوقت: لو مذكور بصيغة 24 ساعة HH:MM (مساءً = +12)، غير كذا null.
 7) الفئة cat: بارالمبي/ذوي الإعاقة/البارا → para. آسيوي/آسيا/قاري/دولي → asia. إجازة/عطلة/عيد/يوم وطني → holiday. دراسي/اختبارات/بداية الدراسة → study. بطولات ودوريات ومعسكرات محلية للاتحاد → sport. غير كذا → mine. لو المشرف حدد فئة في رسالته، التزم فيها للكل.
-8) النوع type (لـ sport فقط): دوري أولاد/ناشئين/براعم/شباب → أولاد. دوري بنات/سيدات/ناشئات → بنات. بطولة فردي/فردية/تصنيف → فردي. دوري الدرجة الثانية/الأولى/الممتاز → ثانيا. بطولة الصعود/التأهيل → صعود. كأس الاتحاد/الكأس → كأس. للـ para: فرق/فردي/زوجي. مو واضح → null.
+8) النوع type (لـ sport فقط): دوري أولاد/ناشئين/براعم/شباب → أولاد. دوري بنات/سيدات/ناشئات → بنات. بطولة فردي/فردية/تصنيف → فردي. دوري الدرجة الثانية/الأولى/الممتاز → ثانيا. بطولة الصعود/التأهيل → صعود. كأس الاتحاد/الكأس → كأس. للـ para: فرق/فردي/زوجي. مو واضح → null. (هذي الأسماء الافتراضية: استخدم دايماً مفاتيح الأنواع كما هي الحين في «إعدادات الموقع الحالية»، فلو انغيّر اسم نوع استخدم اسمه الجديد.)
 9) ملاحظات الصف (فئة عمرية، ملاحظة، عدد الأيام لو مختلف) → notes باختصار. لا تحط فيها اللي صار في title أو place.
 10) src: لكل اقتراح جاي من مرفق، اكتب نص الصف الأصلي كما يظهر في الصورة باختصار (حد أقصى 90 حرف)، عشان المشرف يقارن بعينه. للاقتراحات اللي مو من مرفق: null.
 11) doubt: لو أي شي في الصف مو واضح أو مستنتج (مقطوع، ضبابي، خط يد، رقم يحتمل قراءتين، سنة أو شهر مستنتج، مكان مختصر) اكتب السبب بجملة قصيرة جداً (مثل «اليوم الأول مقطوع: 5 أو 6؟»). واضح 100% → null. لا تتجاهل صف مشكوك فيه: اقترحه مع doubt. لو الصف ما فيه تاريخ أبداً، اذكره بالاسم في reply. ولو الشك في قراءة التاريخ نفسه (رقم مقطوع، 1 أو 7، 3 أو 8، شهر أو سنة مستنتجة)، حط في alts من 1 إلى 3 قراءات بديلة محتملة (start و end و label قصير مثل «6–10 يناير 2027»)، والقراءة الأرجح تبقى في start/end؛ المشرف يختار بضغطة. غير كذا alts = [].
@@ -142,6 +179,61 @@ const EXTRACT = `دليل قراءة الصور والملفات (التزم ف�
 14) قارن بالتقويم الحالي: الموعد موجود أصلاً (نفس البطولة ولو الاسم مكتوب بشكل مختلف شوي، بتاريخ مطابق أو قريب جداً) → لا تضيفه. لو فيه فرق حقيقي (تاريخ أو مكان أو وقت) اقترح update بمعرّفه مع src، ولو مطابق تجاهله.
 15) reply: سطر إلى ثلاثة: «لقيت N موعد في الصورة: X جديدة، Y تعديل، Z ما أضفتها» + لو فيه شي يحتاج تأكيد قل كم واحد. لا تخترع أي موعد أو تاريخ أو مكان مو موجود في المرفق.
 16) لو المشرف طلب «دقّق»: ارجع للمرفق صف صف وقارنه باقتراحاتك السابقة في المحادثة (تجاهل اللي طبّقها). صحّح الغلط، أضف الناقص، شيل اللي مو موجود، وأرجع القائمة الكاملة المصحّحة (مو الفرق بس) لأن القديمة بتنستبدل. وفي reply قل بالضبط وش تغيّر، أو «راجعت وكل شي مطابق» لو ما تغيّر شي.`;
+
+/* إعدادات الموقع الافتراضية (نفس اللي في الموقع) — وأي تغيير محفوظ في sttf_site يغطي عليها */
+const DEF_SITE = {
+  types: {
+    sport: [
+      { key: "أولاد", label: "دوري الأولاد", bg: "#7030A0" }, { key: "بنات", label: "دوري البنات والسيدات", bg: "#F4B183" },
+      { key: "فردي", label: "بطولات الفردي", bg: "#A6B1C5" }, { key: "ثانيا", label: "دوري ثانيا والدرجة الأولى", bg: "#00B0F0" },
+      { key: "صعود", label: "بطولات الصعود", bg: "#FFD400" }, { key: "كأس", label: "كأس الاتحاد", bg: "#1B8A4B" },
+    ],
+    para: [{ key: "فرق", label: "الفرق", bg: "#E03131" }, { key: "فردي", label: "الفردي", bg: "#1971C2" }, { key: "زوجي", label: "الزوجي", bg: "#2F9E44" }],
+  } as Record<string, any[]>,
+  cats: {
+    sport: { label: "المواعيد الرياضية", short: "رياضية", color: "#1B8A4B" }, para: { label: "البارالمبية", short: "بارالمبية", color: "#0B7285" },
+    asia: { label: "البطولات الآسيوية", short: "آسيوية", color: "#B7791F" }, study: { label: "المواعيد الدراسية", short: "دراسية", color: "#2F6FDD" },
+    holiday: { label: "الإجازات الرسمية", short: "إجازات", color: "#D9480F" }, mine: { label: "مواعيدي", short: "مواعيدي", color: "#C2255C" },
+  } as Record<string, any>,
+  cities: [
+    { key: "الرياض", label: "الرياض", match: "الرياض|الملز" }, { key: "الأحساء", label: "الأحساء", match: "الأحساء|الاحساء" },
+    { key: "مكة", label: "مكة المكرمة", match: "مكة|مكه|الشرائع" }, { key: "المدينة", label: "المدينة المنورة", match: "المدينة|المدينه" },
+    { key: "القطيف", label: "القطيف", match: "القطيف" }, { key: "المجمعة", label: "المجمعة", match: "المجمعة|المجمعه" },
+  ],
+};
+function effectiveSite(v: any) {
+  const t = v?.types || {};
+  const types: Record<string, any[]> = {};
+  for (const c of ["sport", "para"]) types[c] = (Array.isArray(t[c]) ? t[c] : DEF_SITE.types[c]).map((x: any) => ({ key: x.key, label: x.label, color: x.bg }));
+  const cats: Record<string, any> = {};
+  for (const k of CATS) cats[k] = { ...DEF_SITE.cats[k], ...(v?.cats?.[k] || {}) };
+  const cities = (Array.isArray(v?.cities) ? v.cities : DEF_SITE.cities).map((x: any) => ({ key: x.key, label: x.label, match: x.match }));
+  return { types, cats, cities };
+}
+const HEXC = /^#[0-9A-Fa-f]{6}$/;
+const s30 = (v: unknown, n = 30) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : null);
+/* نتأكد إن تغييرات الإعدادات منطقية قبل ما نعرضها */
+function cleanSettings(list: any[], site: any) {
+  const out: any[] = [];
+  for (const x of (Array.isArray(list) ? list : []).slice(0, 40)) {
+    if (!x || typeof x.op !== "string") continue;
+    const o: any = { op: x.op, cat: CATS.includes(x.cat) ? x.cat : null, key: s30(x.key), to: s30(x.to), label: s30(x.label, 60), short: s30(x.short), color: HEXC.test(x.color) ? x.color : null, match: s30(x.match, 200) };
+    if (o.op.startsWith("type_")) {
+      if (o.cat !== "sport" && o.cat !== "para") continue;
+      const has = site.types[o.cat].some((t: any) => t.key === o.key);
+      if (!o.key || (o.op === "type_add" ? has : !has)) continue;
+      if (o.op === "type_edit" && !o.to && !o.label && !o.color) continue;
+      if (o.op === "type_edit" && o.to && site.types[o.cat].some((t: any) => t.key === o.to)) continue;
+    } else if (o.op === "cat_edit") {
+      if (!o.cat || (!o.label && !o.short && !o.color)) continue;
+    } else if (o.op.startsWith("city_")) {
+      const has = site.cities.some((c: any) => c.key === o.key);
+      if (!o.key || ["all", "tbd", "other"].includes(o.key) || (o.op === "city_add" ? has : !has)) continue;
+    } else continue;
+    out.push(o);
+  }
+  return out;
+}
 
 function riyadhToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -270,16 +362,19 @@ Deno.serve(async (req) => {
 
   // المواعيد الحالية من القاعدة (المصدر الموثوق)
   const { data: rows, error: evErr } = await SB.from("sttf_events")
-    .select("id,title,start_date,end_date,start_time,place,notes,cat,type,approx")
+    .select("id,title,start_date,end_date,start_time,place,notes,cat,type,color,approx")
     .order("start_date", { ascending: true });
   if (evErr) return json({ error: "تعذّر قراءة المواعيد" }, 500);
   const evList = (rows ?? []).map((r: any) => JSON.stringify({
     id: r.id, title: r.title, start: r.start_date, end: r.end_date, time: r.start_time, place: r.place,
-    cat: r.cat, type: r.type, notes: r.notes, approx: r.approx || undefined,
+    cat: r.cat, type: r.type, notes: r.notes, color: r.color || undefined, approx: r.approx || undefined,
     wd: isIso(r.start_date) ? wd(r.start_date) + (r.end_date !== r.start_date && isIso(r.end_date) ? " → " + wd(r.end_date) : "") : undefined,
     hijri: isIso(r.start_date) ? hij(r.start_date) + (r.end_date !== r.start_date && isIso(r.end_date) ? " → " + hij(r.end_date) : "") : undefined,
   })).join("\n");
   const today = riyadhToday();
+  // إعدادات الموقع الحالية (الأنواع والفئات والمدن)
+  const { data: siteRow } = await SB.from("sttf_site").select("value").eq("key", "config").maybeSingle();
+  const site = effectiveSite(siteRow?.value);
 
   // بناء المحادثة: يجب أن تبدأ برسالة من المشرف وتتناوب
   const messages: any[] = [];
@@ -314,6 +409,7 @@ Deno.serve(async (req) => {
       { type: "text", text: INSTRUCTIONS },
       { type: "text", text: "جدول الأيام (ميلادي، اليوم، هجري أم القرى):\n" + dayTable(rows ?? [], today) },
       { type: "text", text: "المواعيد الحالية في التقويم (سطر لكل موعد):\n" + (evList || "(لا توجد مواعيد)") },
+      { type: "text", text: "إعدادات الموقع الحالية:\n" + JSON.stringify(site) },
       { type: "text", text: "ذاكرة المساعد (ملاحظات مرقّمة):\n" + (memory.length ? memory.map((m, i) => i + ". " + m).join("\n") : "(فاضية)") },
       { type: "text", text: "اليوم في الرياض: " + today + " " + wd(today) + " | " + hij(today) },
     ],
@@ -328,7 +424,7 @@ Deno.serve(async (req) => {
   const ids = new Set((rows ?? []).map((r: any) => r.id));
   let memUpdate: Promise<void> | null = null;
   const finalize = (res: any): [any, number] => {
-    if (res.stop_reason === "refusal") return [{ reply: "ما قدرت أساعد في هذا الطلب. جرّب تصيغه بطريقة ثانية.", refs: [], suggestions: [], changes: [], skipped: [], share: null, model: res.model }, 200];
+    if (res.stop_reason === "refusal") return [{ reply: "ما قدرت أساعد في هذا الطلب. جرّب تصيغه بطريقة ثانية.", refs: [], suggestions: [], changes: [], settings: [], skipped: [], share: null, model: res.model }, 200];
     if (res.stop_reason === "max_tokens") return [{ error: "الرد طويل جداً — جرّب تقسّم الطلب" }, 502];
     const out = (res.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
     let parsed: any;
@@ -342,6 +438,7 @@ Deno.serve(async (req) => {
       if (!c || !["add", "update", "delete"].includes(c.action)) return false;
       c.src = typeof c.src === "string" && c.src.trim() ? c.src.trim().slice(0, 140) : null;
       c.doubt = typeof c.doubt === "string" && c.doubt.trim() ? c.doubt.trim().slice(0, 160) : null;
+      c.color = typeof c.color === "string" && HEXC.test(c.color) ? c.color : null;
       c.att = Number.isInteger(c.att) && c.att > 0 && c.att <= 20 ? c.att : null;
       c.alts = (Array.isArray(c.alts) ? c.alts : []).filter((a: any) => a && isIso(a.start) && a.start !== c.start)
         .map((a: any) => ({ start: a.start, end: isIso(a.end) && a.end >= a.start ? a.end : a.start, label: typeof a.label === "string" ? a.label.trim().slice(0, 40) : "" })).slice(0, 3);
@@ -362,13 +459,14 @@ Deno.serve(async (req) => {
         const r: any = byId.get(c.id);
         const same = (k: string, v: any) => v == null || String(v) === String(r[k] ?? "");
         if (same("title", c.title) && same("start_date", c.start) && same("end_date", c.end) && same("start_time", c.time) &&
-          same("place", c.place) && same("notes", c.notes) && same("cat", c.cat) && same("type", c.type)) return false;
+          same("place", c.place) && same("notes", c.notes) && same("cat", c.cat) && same("type", c.type) && same("color", c.color)) return false;
       }
       return true;
     }).slice(0, 300);
     const refs = (Array.isArray(parsed?.refs) ? parsed.refs : []).filter((x: any) => typeof x === "string" && ids.has(x));
     const suggestions = (Array.isArray(parsed?.suggestions) ? parsed.suggestions : [])
       .filter((x: any) => typeof x === "string" && x.trim()).map((x: string) => x.trim().slice(0, 40)).slice(0, 3);
+    const settings = cleanSettings(parsed?.settings, site);
     const share = typeof parsed?.share === "string" && parsed.share.trim() ? parsed.share.trim().slice(0, 4000) : null;
     const madd = (Array.isArray(parsed?.memory_add) ? parsed.memory_add : []).filter((x: any) => typeof x === "string" && x.trim()).map((x: string) => x.trim().slice(0, 300));
     const mdel = new Set((Array.isArray(parsed?.memory_del) ? parsed.memory_del : []).filter((x: any) => Number.isInteger(x) && x >= 0 && x < memory.length));
@@ -384,6 +482,7 @@ Deno.serve(async (req) => {
       refs: [...new Set(refs)].slice(0, 8),
       suggestions,
       changes,
+      settings,
       skipped: skipped.slice(0, 80),
       share,
       model: res.model,
