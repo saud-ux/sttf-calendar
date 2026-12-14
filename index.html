@@ -85,6 +85,8 @@ button{cursor:pointer}
 .ttl h1{margin:0;font-size:20px;font-weight:700;line-height:1.35}
 .ttl p{margin:2px 0 0;font-size:14px;color:var(--hdr-sub)}
 .hdr-act{display:flex;gap:8px;flex-wrap:wrap}
+.logo .mark{display:none}
+.hdr-act .hi{width:18px;height:18px;flex:none}
 
 /* الأزرار */
 .btn{border:1px solid var(--line);background:var(--card);border-radius:var(--btn-r);padding:8px 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:filter .15s,transform .05s}
@@ -446,6 +448,29 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
   .cd-u b{font-size:17px}
   .cd-u small{font-size:9.5px}
   .cd-u.s{display:none}
+  /* الجوال: الهيدر مع العدّاد (تصميم د) */
+  .hdr{padding-bottom:14px}
+  .hdr-in{flex-wrap:wrap;gap:10px}
+  .logo{padding:3px;border-radius:13px;width:46px;height:46px;box-sizing:border-box;justify-content:center}
+  .logo #logoImg{display:none}
+  .logo .mark{display:block;width:40px;height:40px}
+  .ttl{order:2}
+  .ttl h1{font-size:17px!important;line-height:1.35}
+  .ttl h1 .hx{display:none}
+  .ttl p{font-size:12px!important}
+  .hdr-act{display:contents}
+  .hdr-act #btnImport{order:3}.hdr-act #btnLog{order:4}
+  .hdr-act #btnImport,.hdr-act #btnLog{width:44px;height:44px;padding:0!important;justify-content:center;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:#fff}
+  .hdr-act #btnImport .t,.hdr-act #btnLog .t{display:none}
+  .hdr-act .hi{width:20px;height:20px}
+  .hdr .cd{order:5;flex:1 1 100%;margin:4px 0 0;background:rgba(8,20,24,.35);border-radius:18px;box-shadow:none;padding:12px 14px 12px 12px}
+  .hdr .cd::after{display:none}
+  .hdr .cd-lbl .cx{display:none}
+  .hdr .cd-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.5;font-size:15px}
+  .hdr .cd::before{width:5px}
+  .hdr .cd .cd-u{background:rgba(255,255,255,.1)}
+  .hdr-act #btnAdd{order:6;flex:1 1 100%!important;height:48px;justify-content:center;font-size:15px!important;font-weight:700;border-radius:15px}
+  .hdr-act #btnAdd .lg{display:inline}
   .nowc{flex-direction:row;align-items:center;padding:8px 10px;gap:8px;overflow-x:auto;scrollbar-width:none}
   .nowc::-webkit-scrollbar{display:none}
   .now-h{font-size:13px;white-space:nowrap;flex:0 0 auto}
@@ -815,14 +840,14 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 </script>
 <header class="hdr">
   <div class="hdr-in">
-    <div class="logo"><img id="logoImg" src="icons/logo.png" alt="شعار الاتحاد السعودي لكرة الطاولة"></div>
+    <div class="logo"><img id="logoImg" src="icons/logo.png" alt="شعار الاتحاد السعودي لكرة الطاولة"><img class="mark" src="icons/icon-192.png" alt="" aria-hidden="true"></div>
     <div class="ttl">
-      <h1>البرنامج الزمني للاتحاد السعودي لكرة الطاولة</h1>
+      <h1>البرنامج الزمني<span class="hx"> للاتحاد السعودي لكرة الطاولة</span></h1>
       <p><span class="lg">مفكرة المواعيد — </span>موسم 2026 / 2027</p>
     </div>
     <div class="hdr-act">
-      <button class="btn ghost edit-only" id="btnImport" type="button">📷 <span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></button>
-      <button class="btn ghost edit-only" id="btnLog" type="button" title="سجل التعديلات">🕘<span class="lg"> السجل</span></button>
+      <button class="btn ghost edit-only" id="btnImport" type="button" aria-label="إدراج مواعيد من صورة"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="t"><span class="lg">إدراج </span>صورة<span class="lg"> مواعيد</span></span></button>
+      <button class="btn ghost edit-only" id="btnLog" type="button" title="سجل التعديلات" aria-label="سجل التعديلات"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span class="t">السجل</span></button>
       <button class="btn primary edit-only" id="btnAdd" type="button">＋ <span class="lg">إضافة </span>موعد</button>
     </div>
   </div>
@@ -2068,7 +2093,7 @@ function tickCountdown(force) {
   if (force || key !== CD_KEY || cd.hidden) {
     CD_KEY = key; cd.hidden = false; cd.dataset.id = e.id; cd.style.setProperty('--c', e.bg);
     cd.setAttribute('aria-label', 'البطولة القادمة: ' + e.title);
-    cd.innerHTML = '<div class="cd-info"><div class="cd-lbl">⏳ البطولة القادمة · ' + esc(CATS[e.cat].short) + (typeOf(e) ? ' · ' + esc(typeOf(e).label) : '') + '</div><div class="cd-title">' + esc(e.title) + '</div><div class="cd-meta"><span class="full">📅 ' + esc(rangeTxt(e, gTxt)) + '<br>🌙 ' + esc(rangeTxt(e, hTxt)) + ' · 📍 ' + esc(placeTxt(e.place)) + '</span><span class="short">' + esc(shortRange(e)) + (e.place ? ' · ' + esc(shortPlace(e.place)) : '') + '</span></div></div>' +
+    cd.innerHTML = '<div class="cd-info"><div class="cd-lbl">⏳ البطولة القادمة<span class="cx"> · ' + esc(CATS[e.cat].short) + (typeOf(e) ? ' · ' + esc(typeOf(e).label) : '') + '</span></div><div class="cd-title">' + esc(e.title) + '</div><div class="cd-meta"><span class="full">📅 ' + esc(rangeTxt(e, gTxt)) + '<br>🌙 ' + esc(rangeTxt(e, hTxt)) + ' · 📍 ' + esc(placeTxt(e.place)) + '</span><span class="short">' + esc(shortRange(e)) + (e.place ? ' · ' + esc(shortPlace(e.place)) : '') + '</span></div></div>' +
       '<div class="cd-units">' + [['d', 'يوم'], ['h', 'ساعة'], ['m', 'دقيقة'], ['s', 'ثانية']].map(u => '<div class="cd-u ' + u[0] + '"><b data-u="' + u[0] + '"></b><small>' + u[1] + '</small></div>').join('') + '</div>';
     liveLayout();
   }
@@ -2092,6 +2117,16 @@ function renderLive() {
   tickCountdown(true);
   liveLayout();
 }
+/* الجوال: العدّاد داخل الهيدر، والكمبيوتر: مكانه الأصلي */
+(function () {
+  const mq = matchMedia('(max-width:760px)'), cd = $('#countdown'), live = $('#live'), hin = $('.hdr-in'), add = $('#btnAdd');
+  const place = () => {
+    if (mq.matches) { if (cd.parentNode !== hin) hin.appendChild(cd); }
+    else if (cd.parentNode !== live) live.insertBefore(cd, live.firstChild);
+    liveLayout();
+  };
+  place(); (mq.addEventListener ? mq.addEventListener('change', place) : mq.addListener(place));
+})();
 $('#countdown').addEventListener('click', () => { const id = $('#countdown').dataset.id; if (id) openDetails(id); });
 $('#countdown').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#countdown').click(); } });
 $('#nowStrip').addEventListener('click', e => { const it = e.target.closest('.now-item'); if (it) openDetails(it.dataset.id); });
