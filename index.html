@@ -369,6 +369,13 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .db{padding:14px 16px}
 .df{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;padding:12px 16px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card)}
 .df .sp{flex:1}
+.subp{margin:0 0 12px;line-height:1.8}
+.subl{display:block;font-weight:700;margin:0 0 6px}
+#subCat{width:100%;margin-bottom:12px}
+.subgo{display:flex;flex-direction:column;gap:8px}
+.subgo .btn{justify-content:center;text-decoration:none;text-align:center}
+.subgo a.btn:not(.primary){color:inherit}
+.subn{margin:12px 0 0;font-size:13px;color:var(--muted);line-height:1.8}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:700}
 .form label.full{grid-column:1/-1}
@@ -842,6 +849,8 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
         <button class="btn" id="btnPrint" type="button">🖨️ طباعة</button>
         <button class="btn" id="btnCsv" type="button">📊 Excel</button>
         <button class="btn" id="btnIcs" type="button">📅 أضف لتقويم الجوال</button>
+        <button class="btn" id="btnSub" type="button">🔔 اشتراك يتحدث تلقائياً</button>
+        <button class="btn wa" id="btnDigest" type="button">💬 ملخص الشهر</button>
       </div>
       <div class="row" id="overRow" hidden><button class="btn sm" id="btnResetAll" type="button">↩️ استرجاع كل التواريخ الأصلية</button><span class="note" id="overCount" style="margin:0"></span></div>
     </div>
@@ -861,6 +870,21 @@ body.ai-open #aiFab{opacity:0;transform:scale(.6);pointer-events:none}
 </dialog>
 
 <!-- سجل التعديلات (الإدارة فقط) -->
+<dialog id="dlgSub">
+  <div class="dh"><h3>🔔 اشتراك يتحدث تلقائياً</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
+  <div class="db">
+    <p class="subp">أضف التقويم لجوالك مرة وحدة، وأي موعد ينضاف أو يتعدل أو يتأجل ينزل عندك تلقائياً بدون ما تحمّل شي من جديد.</p>
+    <label class="subl" for="subCat">وش تبغى يوصلك؟</label>
+    <select id="subCat"></select>
+    <div class="subgo">
+      <a class="btn primary" id="subApple" href="#">📱 آيفون / ماك</a>
+      <a class="btn" id="subGoogle" href="#" target="_blank" rel="noopener">🤖 أندرويد / تقويم Google</a>
+      <button class="btn" id="subCopy" type="button">🔗 نسخ الرابط</button>
+    </div>
+    <p class="subn">بعد الاشتراك يتحدث التقويم كل كم ساعة حسب جوالك. فيه تنبيه قبل كل بطولة بيوم؛ في الآيفون شغّله من الإعدادات ← التقويم ← الحسابات ← الاشتراك ← «إزالة التنبيهات» خلها مطفية.</p>
+  </div>
+</dialog>
+
 <dialog id="dlgLog" class="wide">
   <div class="dh"><h3>🕘 سجل التعديلات</h3><button class="x" type="button" data-close aria-label="إغلاق">×</button></div>
   <div class="db" id="logBody"></div>
@@ -1416,6 +1440,7 @@ function openDetails(id) {
   const btn = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.textContent = txt; b.onclick = fn; f.append(b); return b; };
   btn('💬 واتساب', 'wa', () => shareWA(e));
   btn('📅 أضف للتقويم', '', () => downloadICS([e], 'موعد-' + e.start + '.ics'));
+  btn('📆 تقويم Google', '', () => { const u = googleLink(e); const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; });
   if (!e.builtin && CAN_EDIT) {
     btn('✏️ تعديل', 'primary', () => { closeDlg($('#dlgDetails')); openEdit(e.id); });
   }
@@ -1430,6 +1455,15 @@ function openDetails(id) {
 function eventLink(e) {
   const base = (CFG && CFG.publicUrl) || (location.origin + location.pathname);
   return base + (base.includes('?') ? '&' : '?') + 'event=' + encodeURIComponent(e.id);
+}
+function googleLink(e) {
+  let dates;
+  if (e.time) {
+    const t = e.time.replace(':', '') + '00', endT = new Date(startMs(e) + 2 * 3600e3);
+    dates = icsDate(e.start) + 'T' + t + '/' + icsDate(e.end) + 'T' + pad(endT.getHours()) + pad(endT.getMinutes()) + '00';
+  } else dates = icsDate(e.start) + '/' + icsDate(iso(addDays(parse(e.end), 1)));
+  const det = CATS[e.cat].label + (typeOf(e) ? ' — ' + typeOf(e).label : '') + '\nهجري: ' + rangeTxt(e, hTxt) + (e.approx ? '\n(تاريخ تقريبي)' : '') + (e.notes ? '\n' + e.notes : '') + '\n' + eventLink(e);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Riyadh&text=' + encodeURIComponent(e.title) + '&dates=' + dates + '&details=' + encodeURIComponent(det) + (e.place ? '&location=' + encodeURIComponent(placeTxt(e.place)) : '');
 }
 function shareWA(e) {
   const lines = ['📅 *' + e.title + '*', '🗓️ ' + rangeTxt(e, gTxt) + ' م', '🌙 ' + rangeTxt(e, hTxt)];
@@ -1491,7 +1525,7 @@ $('#fType').addEventListener('change', () => { if (!colorTouched) $('#fColor').v
 $('#fColor').addEventListener('input', () => { colorTouched = true; });
 $('#fStart').addEventListener('change', () => { const s = $('#fStart').value, e = $('#fEnd').value; if (!e || e < s) $('#fEnd').value = s; updHijriHint(); });
 $('#fEnd').addEventListener('change', updHijriHint);
-$('#editForm').addEventListener('submit', ev => {
+$('#editForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const m = $('#editMsg'), title = $('#fTitle').value.trim(), s = $('#fStart').value; let e = $('#fEnd').value || s;
   const err = t => { m.textContent = t; m.classList.add('show'); };
@@ -1504,6 +1538,15 @@ $('#editForm').addEventListener('submit', ev => {
   const obj = Object.assign({}, prev, { id, title, start: s, end: e, time: $('#fTime').value || '', place: $('#fPlace').value.trim(), notes: $('#fNotes').value.trim(), cat: $('#fCat').value, type: $('#fType').value, color: colorTouched ? $('#fColor').value : '' });
   if (prev.start !== s || prev.end !== e) obj.days = 0;
   delete obj.builtin;
+  const COMP = ['sport', 'para', 'asia'];
+  if (COMP.includes(obj.cat) && (prev.start !== s || prev.end !== e || prev.cat !== obj.cat)) {
+    const clash = getAllEvents({ cats: COMP, city: 'all' }).filter(x => x.id !== id && x.start <= e && x.end >= s);
+    if (clash.length) {
+      const d = v => fGshort.format(parse(v));
+      const names = clash.slice(0, 3).map(x => '«' + x.title + '» (' + d(x.start) + (x.end !== x.start ? ' – ' + d(x.end) : '') + (x.place ? '، ' + placeTxt(x.place) : '') + ')').join(' و ');
+      if (!(await ask('⚠️ هذا الموعد يتعارض مع ' + names + (clash.length > 3 ? ' و' + (clash.length - 3) + ' غيرها' : '') + '. تبغى تحفظه كذا؟', 'احفظ'))) return;
+    }
+  }
   if (i >= 0) USER[i] = obj; else USER.push(obj);
   persist(obj);
   if (window.__aiEditHook) { const hk = window.__aiEditHook; window.__aiEditHook = null; try { hk(obj); } catch (e) {} }
@@ -1663,6 +1706,55 @@ function exportEvents() { const v = $('#expCat').value; return getAllEvents({ ca
 const expLabel = () => ($('#expCat').value === 'all' ? 'كل الفئات الظاهرة' : CATS[$('#expCat').value].label) + (S.city !== 'all' ? ' · ' + CITIES.find(c => c[0] === S.city)[1] : '');
 const catTxt = e => CATS[e.cat].short + (typeOf(e) ? ' — ' + typeOf(e).label : '') + (e.approx ? ' (تقريبي)' : '');
 $('#btnIcs').addEventListener('click', () => downloadICS(getAllEvents(), 'مواعيد-الاتحاد-2026-2027.ics'));
+/* ---------- اشتراك تقويم يتحدث تلقائياً (webcal) ---------- */
+const SUB_OPTS = [
+  ['', 'كل المواعيد'],
+  ['cat=sport,para,asia', 'البطولات فقط (رياضية، بارالمبية، آسيوية)'],
+  ['cat=sport', 'المواعيد الرياضية'],
+  ['cat=sport&type=أولاد', '— دوري الأولاد'],
+  ['cat=sport&type=بنات', '— دوري البنات والسيدات'],
+  ['cat=sport&type=فردي', '— بطولات الفردي'],
+  ['cat=sport&type=ثانيا', '— دوري ثانيا والدرجة الأولى'],
+  ['cat=sport&type=صعود', '— بطولات الصعود'],
+  ['cat=sport&type=كأس', '— كأس الاتحاد'],
+  ['cat=para', 'البارالمبية'],
+  ['cat=asia', 'البطولات الآسيوية'],
+  ['cat=study,holiday', 'الدراسة والإجازات']
+];
+$('#subCat').innerHTML = SUB_OPTS.map((o, i) => '<option value="' + i + '">' + esc(o[1]) + '</option>').join('');
+function subUrl() {
+  const base = ((CFG && CFG.publicUrl) || (location.origin + '/')).replace(/\/?$/, '/');
+  const q = SUB_OPTS[+$('#subCat').value || 0][0];
+  return base + 'calendar.ics' + (q ? '?' + q.split('&').map(kv => { const p = kv.split('='); return p[0] + '=' + encodeURIComponent(p[1]); }).join('&') : '');
+}
+function updSub() {
+  const u = subUrl(), wc = u.replace(/^https?:/, 'webcal:');
+  $('#subApple').href = wc;
+  $('#subGoogle').href = 'https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(wc);
+}
+$('#subCat').addEventListener('change', updSub);
+$('#btnSub').addEventListener('click', () => { updSub(); openDlg($('#dlgSub')); });
+$('#subCopy').addEventListener('click', async () => {
+  const u = subUrl();
+  try { await navigator.clipboard.writeText(u); toast('تم نسخ رابط الاشتراك'); }
+  catch (_) { window.prompt('انسخ الرابط:', u); }
+});
+/* ---------- ملخص الشهر بالواتساب ---------- */
+$('#btnDigest').addEventListener('click', () => {
+  const r = monthRange(), f = iso(r.first), t = iso(r.last);
+  const evs = getAllEvents().filter(e => e.start <= t && e.end >= f);
+  if (!evs.length) { toast('ما فيه مواعيد في هذا الشهر حسب الفلاتر الحالية'); return; }
+  const name = S.cal === 'g' ? fGmonth.format(r.first) + ' ' + r.first.getFullYear() : fHmonth.format(r.first) + ' ' + hijri(r.first).y + ' هـ';
+  const d = s => fGshort.format(parse(s));
+  const L = ['📅 *مواعيد شهر ' + name + '*', 'الاتحاد السعودي لكرة الطاولة', ''];
+  evs.forEach(e => {
+    L.push('▪️ *' + e.title + '*' + (e.approx ? ' (تقريبي)' : ''));
+    L.push('     🗓️ ' + d(e.start) + (e.end !== e.start ? ' – ' + d(e.end) : '') + (e.place ? ' · 📍 ' + placeTxt(e.place) : ''));
+  });
+  L.push('', '🔗 ' + ((CFG && CFG.publicUrl) || (location.origin + location.pathname)));
+  const url = 'https://wa.me/?text=' + encodeURIComponent(L.join('\n'));
+  const w = window.open(url, '_blank', 'noopener'); if (!w) location.href = url;
+});
 /* ---------- ملف Excel حقيقي (xlsx) بعدة صفحات — بدون مكتبات خارجية ---------- */
 const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
