@@ -693,6 +693,22 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aic .src{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6;padding:6px 9px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
 .aic .src span{font-weight:700}
 .aic.dbt{border-color:#E8A400;box-shadow:0 0 0 1px #E8A400 inset}
+.aic .alts{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px;font-size:12.5px}
+.aic .alts>span{color:var(--muted);font-weight:700}
+.aic .alts button,.aic .warn.doubt button{height:30px;padding:0 11px;border-radius:999px;border:1px solid #E8A400;background:#FFF6D6;color:#6B5200;font:700 12.5px var(--font);cursor:pointer}
+.aic .warn.doubt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aic .warn.doubt button{margin-inline-start:auto;border-color:#1B8A4B;background:#1B8A4B;color:#fff}
+.aic .okd{margin-top:8px;font-size:12px;color:#1B6E3D;font-weight:700}
+@media (prefers-color-scheme:dark){.aic .alts button{background:#3A2F0A;color:#FFD86B}.aic .okd{color:#6FD39A}}
+.aisum select{height:28px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:700 12.5px var(--font);padding:0 8px}
+.aiscan{display:flex;gap:6px;margin-bottom:8px}
+.aiscan span{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--soft)}
+.aiscan img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.7)}
+.aiscan span::after{content:'';position:absolute;left:0;right:0;height:30%;top:-30%;background:linear-gradient(180deg,transparent,rgba(31,160,90,.55),transparent);animation:aiscan 1.6s linear infinite}
+.aiscan span:nth-child(2)::after{animation-delay:.4s}.aiscan span:nth-child(3)::after{animation-delay:.8s}
+@keyframes aiscan{to{top:100%}}
+@media (prefers-reduced-motion:reduce){.aiscan span::after{animation:none;display:none}}
+.aithink .tm{font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:4px}
 .aic .look{margin-inline-start:auto;flex:none;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 12px var(--font);cursor:pointer}
 .aisum{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}
 .aisum span{padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700}
@@ -2540,6 +2556,7 @@ if (SHARED && ADMIN) (function () {
     const moved = r.next && r.cur && (r.next.start !== r.cur.start || r.next.end !== r.cur.end);
     return moved ? '<span class="bdg mv">نقل موعد</span>' : '<span class="bdg">تعديل</span>';
   }
+  const altTxt = a => { try { const f = new Intl.DateTimeFormat('ar-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long' }); return f.format(parse(a.start)) + (a.end && a.end !== a.start ? ' – ' + f.format(parse(a.end)) : ''); } catch (e) { return a.start; } };
   function cardHtml(mi, ci) {
     const ch = C.msgs[mi].changes[ci], st = ch._st || 'pending';
     const r = st === 'pending' ? resolve(ch) : (ch._snap || resolve(ch));
@@ -2548,7 +2565,9 @@ if (SHARED && ADMIN) (function () {
     if (r.bad) return h + (st === 'pending' ? '<div class="warn">ما ينفع يتطبّق: ' + esc(r.bad) + '</div>' : '<div class="st no">' + (st === 'skipped' ? '✕ ألغيته' : '—') + '</div>') + '</div>';
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
     if (st === 'pending' && ch.src) h += '<div class="src"><span>من الصورة:</span> <bdi dir="auto">' + esc(ch.src) + '</bdi></div>';
-    if (st === 'pending' && ch.doubt) h += '<div class="warn doubt">🔎 تأكد: ' + esc(ch.doubt) + '</div>';
+    if (st === 'pending' && ch.doubt) h += '<div class="warn doubt"><span>🔎 تأكد: ' + esc(ch.doubt) + '</span><button type="button" data-act="ok" title="القراءة صحيحة">✓ صح</button></div>';
+    if (st === 'pending' && ch._ok) h += '<div class="okd">✓ أكّدته</div>';
+    if (st === 'pending' && (ch.alts || []).length) h += '<div class="alts"><span>أو يمكن:</span>' + ch.alts.map((a, k) => '<button type="button" data-act="alt" data-k="' + k + '" title="استخدم هالقراءة">' + esc(a.label || altTxt(a)) + '</button>').join('') + '</div>';
     if (st === 'pending') {
       const w = conflicts(r, ch); if (w) h += '<div class="warn">' + esc(w) + '</div>';
       h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button>' + (ch.action !== 'delete' ? '<button type="button" class="ed" data-act="edit" title="عدّل الاقتراح قبل ما تطبّقه">✏️ عدّل</button>' : '') + '<button type="button" data-act="skip">إلغاء</button></div>';
@@ -2636,10 +2655,23 @@ if (SHARED && ADMIN) (function () {
     if (b.dataset.act === 'apply') applyChanges([{ mi, ci }]);
     else if (b.dataset.act === 'edit') editChange(mi, ci);
     else if (b.dataset.act === 'undo') undo([{ mi, ci }]);
+    else if (b.dataset.act === 'ok') { ch.doubt = null; ch._ok = 1; save(); drawMsgs(false); }
+    else if (b.dataset.act === 'alt') {
+      const a = ch.alts[+b.dataset.k]; if (!a) return;
+      const prev = { start: ch.start, end: ch.end || ch.start, label: '' };
+      ch.start = a.start; ch.end = a.end || a.start; ch.alts = ch.alts.filter(x => x !== a).concat(prev.start ? [prev] : []);
+      ch.doubt = null; ch._ok = 1; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false);
+    }
     else if (b.dataset.act === 'look') openLb(userOf(mi), Math.max(0, (ch.att || 1) - 1), ch.src);
     else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
+  M.addEventListener('change', e => {
+    const sel = e.target.closest('[data-bulkcat]'); if (!sel || !sel.value) return;
+    const m = C.msgs[+sel.dataset.bulkcat], cat = sel.value; let n = 0;
+    (m.changes || []).forEach(c => { if ((c._st || 'pending') === 'pending' && c.action === 'add') { c.cat = cat; if (!typesFor(cat)[c.type] || cat === 'study' || cat === 'holiday') c.type = null; n++; } });
+    save(); refreshGhosts(); drawMsgs(false); toast('غيّرت الفئة لـ' + n + ' مواعيد إلى «' + CATS[cat].label + '»');
+  });
   /* «عدّل»: يفتح نافذة الموعد معبّأة بالاقتراح، ولما يحفظ تنحسب البطاقة «مطبّقة» مع إمكانية التراجع */
   function editChange(mi, ci) {
     const ch = C.msgs[mi].changes[ci], r = resolve(ch); if (r.bad || !r.next) return;
@@ -2758,7 +2790,7 @@ if (SHARED && ADMIN) (function () {
       if (m.mem) h += '<div class="aimem">🧠 ' + esc(m.mem) + '</div>';
       const pl = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad), pend = pl.length;
       const nDbt = pl.filter(c => c.doubt).length, nAdd = pl.filter(c => c.action === 'add').length, nUpd = pl.filter(c => c.action === 'update').length, nSk = (m.skipped || []).length;
-      if (m.fromImg && (pend || nSk)) h += '<div class="aisum">' + (nAdd ? '<span class="a">＋ ' + nAdd + ' جديد</span>' : '') + (nUpd ? '<span class="u">✎ ' + nUpd + ' تعديل</span>' : '') + (nDbt ? '<span class="d">🔎 ' + nDbt + ' تحتاج تأكيد</span>' : '') + (nSk ? '<span>⤼ ' + nSk + ' ما أضفتها</span>' : '') + '</div>';
+      if (m.fromImg && (pend || nSk)) h += '<div class="aisum">' + (nAdd ? '<span class="a">＋ ' + nAdd + ' جديد</span>' : '') + (nUpd ? '<span class="u">✎ ' + nUpd + ' تعديل</span>' : '') + (nDbt ? '<span class="d">🔎 ' + nDbt + ' تحتاج تأكيد</span>' : '') + (nSk ? '<span>⤼ ' + nSk + ' ما أضفتها</span>' : '') + (nAdd > 1 ? '<select data-bulkcat="' + mi + '" aria-label="غيّر الفئة لكل الجديدة"><option value="">الفئة للكل…</option>' + catPairs().map(p => '<option value="' + p[0] + '">' + esc(p[1]) + '</option>').join('') + '</select>' : '') + '</div>';
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
       if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button>' + (nDbt && nDbt < pend ? '<button type="button" class="ok" data-all="' + mi + '" data-act="clear" title="يطبّق كل شي ما عدا اللي فيه شك">تطبيق الواضحة (' + (pend - nDbt) + ')</button>' : '') + '<button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
       if (nSk) h += '<details class="aiskip"><summary>⤼ صفوف شفتها وما اقترحتها (' + nSk + ')</summary><ul>' + m.skipped.map(x => '<li><bdi dir="auto">' + esc(x.src) + '</bdi>' + (x.why ? ' — <span>' + esc(x.why) + '</span>' : '') + '</li>').join('') + '</ul></details>';
@@ -2772,7 +2804,7 @@ if (SHARED && ADMIN) (function () {
       if (isLast && !m.err && (m.sugs || []).length) h += '<div class="aisug">' + m.sugs.map(x => '<button type="button" data-sug="1">' + esc(x) + '</button>').join('') + '</div>';
       h += '<div class="aimeta"><span class="aitime">' + hhmm(m.at) + (m.model && MODEL_NAMES[m.model] ? ' · ' + MODEL_NAMES[m.model] : '') + '</span>' + (TTS ? '<button type="button" class="aispk" data-mi="' + mi + '">🔊 استمع</button>' : '') + '</div></div>';
     });
-    if (C.busy) h += '<div class="aiw a busy new"><div class="aib">' + (C.partial ? '<span class="aistr">' + fmtText(C.partial) + '</span><i class="aicaret"></i>' : '<span class="aithink"><i></i><i></i><i></i> <b>' + THINK[Math.min(C.thinkN, THINK.length - 1)] + '</b></span>') + '<button type="button" class="aistop">إيقاف</button></div></div>';
+    if (C.busy) h += '<div class="aiw a busy new"><div class="aib">' + (C.partial ? '<span class="aistr">' + fmtText(C.partial) + '</span><i class="aicaret"></i>' : (C.lastImg && C.lastImg.some(f => f.thumb) ? '<div class="aiscan">' + C.lastImg.filter(f => f.thumb).slice(0, 3).map(f => '<span><img alt="" src="' + f.thumb + '"></span>').join('') + '</div>' : '') + '<span class="aithink"><i></i><i></i><i></i> <b>' + THINK[Math.min(C.thinkN, THINK.length - 1)] + '</b>' + (C.lastImg ? '<span class="tm"></span>' : '') + '</span>') + '<button type="button" class="aistop">إيقاف</button></div></div>';
     M.innerHTML = h; markSpeak(); C.seen = C.msgs.length; C.flash.clear(); C.noPop = -1;
     if (keep != null) M.scrollTop = keep;
     else if ((fresh || C.busy) && !REDUCED && M.scrollTo) M.scrollTo({ top: M.scrollHeight, behavior: 'smooth' });
@@ -2807,7 +2839,11 @@ if (SHARED && ADMIN) (function () {
     if (!opt) { TA.value = ''; autoSize(); C.img = null; drawImg(); } setMic();
     THINK = img ? THINK_IMG : THINK_TXT;
     C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; C.partial = ''; $('#aiSend').disabled = true; save(); drawMsgs();
-    clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
+    const t0 = Date.now(); let tk = 0;
+    clearInterval(C.thinkT); C.thinkT = setInterval(() => {
+      tk++; const sec = Math.round((Date.now() - t0) / 1000), tm = M.querySelector('.aithink .tm'); if (tm) tm.textContent = '· ' + sec + ' ث';
+      if (tk % 4) return; C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)];
+    }, 1000);
     try {
       const body = { action: 'chat', text, history: hist };
       const vw = $('#periodTitle') && $('#periodTitle').textContent.trim(); if (vw) body.view = vw;
