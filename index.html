@@ -693,6 +693,29 @@ dialog::backdrop{background:rgba(10,25,30,.55)}
 .aic .src{margin-top:8px;font-size:12px;color:var(--muted);line-height:1.6;padding:6px 9px;border-radius:8px;background:var(--soft);overflow-wrap:anywhere}
 .aic .src span{font-weight:700}
 .aic.dbt{border-color:#E8A400;box-shadow:0 0 0 1px #E8A400 inset}
+.aic .look{margin-inline-start:auto;flex:none;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--text);font:700 12px var(--font);cursor:pointer}
+.aisum{display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px}
+.aisum span{padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-weight:700}
+.aisum .a{color:#1B8A4B}.aisum .u{color:#2F6FDD}.aisum .d{color:#A87400;border-color:#E8A400}
+.aiskip{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px}
+.aiskip summary{cursor:pointer;font-weight:700;color:var(--muted)}
+.aiskip ul{margin:6px 0 0;padding-inline-start:18px}
+.aiskip li{margin:5px 0;line-height:1.6;overflow-wrap:anywhere}.aiskip li span{color:var(--muted)}
+.aiall{flex-wrap:wrap}
+.aiall button{flex:1 1 auto;white-space:nowrap;padding:0 12px}
+.aiall .rc{background:var(--card)}
+.aithumbs img[data-lb]{cursor:zoom-in}
+#aiLb{position:fixed;inset:0;z-index:1900;background:#0B1214;display:flex;flex-direction:column;color:#fff;font-family:var(--font)}
+#aiLb[hidden]{display:none}
+#aiLb .bar{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+#aiLb .bar b{flex:1;font-size:14px}
+#aiLb button{background:rgba(255,255,255,.14);border:0;color:#fff;height:38px;min-width:38px;padding:0 10px;border-radius:10px;font:700 15px var(--font);cursor:pointer}
+#aiLb button[hidden]{display:none}
+#aiLb .sc{flex:1;overflow:auto;display:flex;min-height:0}
+#aiLb .sc img{margin:auto;max-width:100%;object-fit:contain;cursor:zoom-in;background:#fff}
+#aiLb.z .sc img{max-width:none;max-height:none;width:240%;cursor:zoom-out}
+#aiLb .cap{padding:10px 14px calc(12px + env(safe-area-inset-bottom));font-size:13px;line-height:1.7;background:rgba(255,255,255,.07)}
+#aiLb .cap span{color:#9FD8B8;font-weight:700}
 #aiForm .row{display:flex;align-items:flex-end;gap:6px;border:1px solid var(--line);background:var(--bg);border-radius:24px;padding:5px}
 #aiForm .row:focus-within{border-color:var(--green)}
 #aiForm textarea{flex:1;min-width:0;border:0;background:transparent;color:var(--text);font:calc(15px * var(--aifs,1))/1.6 var(--font);resize:none;padding:7px 4px;max-height:140px;outline:none}
@@ -2156,7 +2179,7 @@ if (SHARED && ADMIN) (function () {
   const FIELD_LBL = { title: 'العنوان', date: 'التاريخ', time: 'الوقت', place: 'المكان', notes: 'ملاحظات', cat: 'التصنيف', type: 'النوع' };
 
   const store = LS.get('sttf.chat', null);
-  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0, fs: 1, ctl: null, lastImg: null, thinkN: 0, thinkT: 0, partial: '', noPop: -1 };
+  const C = { msgs: (store && Array.isArray(store.msgs)) ? store.msgs : [], busy: false, img: null, model: '', open: false, seen: 0, flash: new Set(), hideT: 0, fs: 1, ctl: null, lastImg: null, full: new Map(), thinkN: 0, thinkT: 0, partial: '', noPop: -1 };
   const save = () => {
     const msgs = C.msgs.slice(-60);
     if (!LS.set('sttf.chat', { msgs })) LS.set('sttf.chat', { msgs: msgs.map(m => Object.assign({}, m, { thumb: '' })) });
@@ -2339,10 +2362,72 @@ if (SHARED && ADMIN) (function () {
     }
     if (!/^image\//.test(file.type)) throw new Error('اختر صورة أو ملف PDF');
     /* دقة عالية عشان الأرقام الصغيرة في الجداول تنقرأ صح */
-    let url = await shrink(file, 2400, 0.9);
-    if (url.length > 6.5e6) url = await shrink(file, 2000, 0.82);
-    const thumb = await shrink(file, 260, 0.6);
-    return { b64: url.split(',')[1], media: 'image/jpeg', url, thumb };
+    const im = await loadImg(file), W = im.naturalWidth, H = im.naturalHeight;
+    let url = cut(im, 0, 0, W, H, 2400, 0.9);
+    if (url.length > 6.5e6) url = cut(im, 0, 0, W, H, 2000, 0.82);
+    const thumb = cut(im, 0, 0, W, H, 260, 0.6);
+    /* صورة طويلة (لقطة شاشة أو جدول طويل): نقسمها أجزاء متداخلة بدقة كاملة عشان الخط ما يصغر */
+    let parts = null;
+    const vert = H / W > 2.1, horiz = W / H > 2.1;
+    if (vert || horiz) {
+      const L = vert ? H : W, S = vert ? W : H, n = Math.min(6, Math.ceil(L / (S * 1.35))), seg = L / n, ov = Math.round(seg * 0.08);
+      parts = [];
+      for (let i = 0; i < n; i++) {
+        const a = Math.max(0, Math.round(i * seg - ov)), b = Math.min(L, Math.round((i + 1) * seg + ov));
+        parts.push((vert ? cut(im, 0, a, W, b - a, 2000, 0.86) : cut(im, a, 0, b - a, H, 2000, 0.86)).split(',')[1]);
+      }
+    }
+    URL.revokeObjectURL(im.src);
+    return { b64: url.split(',')[1], media: 'image/jpeg', url, thumb, parts };
+  }
+  function loadImg(file) {
+    return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => res(im); im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('تعذّر فتح الصورة')); }; im.src = u; });
+  }
+  function cut(im, sx, sy, sw, sh, max, q) {
+    const sc = Math.min(1, max / Math.max(sw, sh));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * sc)); c.height = Math.max(1, Math.round(sh * sc));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = 'high';
+    g.drawImage(im, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', q);
+  }
+  /* عرض الصورة كاملة (مع تكبير) عشان المشرف يقارن الاقتراح بالأصل */
+  document.body.insertAdjacentHTML('beforeend', '<div id="aiLb" hidden role="dialog" aria-label="عرض الصورة"><div class="bar"><b></b><button type="button" data-z aria-label="تكبير">🔍</button><button type="button" data-p aria-label="السابقة">→</button><button type="button" data-n aria-label="التالية">←</button><button type="button" data-x aria-label="إغلاق">✕</button></div><div class="sc"><img alt=""></div><div class="cap" hidden></div></div>');
+  const LB = { el: $('#aiLb'), list: [], i: 0 };
+  function lbShow() {
+    const el = LB.el, n = LB.list.length;
+    el.classList.remove('z');
+    $('img', el).src = LB.list[LB.i] || '';
+    $('.bar b', el).textContent = n > 1 ? 'المرفق ' + (LB.i + 1) + ' من ' + n : 'الصورة';
+    $('[data-p]', el).hidden = $('[data-n]', el).hidden = n < 2;
+  }
+  function openLb(ui, i, cap) {
+    const u = C.msgs[ui]; if (!u || !u.img) { toast('ما لقيت الصورة'); return; }
+    const files = C.full.get(u.k);
+    const list = files ? files.map(f => f.pdf ? '' : f.url) : (u.thumbs || []);
+    i = Math.max(0, Math.min(i || 0, list.length - 1));
+    if (!list[i]) { i = list.findIndex(Boolean); if (i < 0) { toast('المرفق ملف PDF — افتحه من جهازك'); return; } }
+    LB.list = list; LB.i = i;
+    const c = $('.cap', LB.el);
+    c.hidden = !cap && files; c.innerHTML = cap ? '<span>دوّر على:</span> <bdi dir="auto">' + esc(cap) + '</bdi>' : '';
+    if (!files) { c.hidden = false; c.innerHTML += (cap ? '<br>' : '') + 'نسخة مصغّرة — الصورة الأصلية ما تنحفظ بعد تحديث الصفحة'; }
+    lbShow(); LB.el.hidden = false;
+  }
+  const lbClose = () => { LB.el.hidden = true; $('img', LB.el).src = ''; };
+  LB.el.addEventListener('click', e => {
+    if (e.target.closest('[data-x]')) return lbClose();
+    if (e.target.closest('[data-z]') || e.target.tagName === 'IMG') { LB.el.classList.toggle('z'); return; }
+    const d = e.target.closest('[data-p]') ? -1 : e.target.closest('[data-n]') ? 1 : 0;
+    if (d) { const n = LB.list.length; for (let k = 1; k <= n; k++) { const j = (LB.i + d * k + n * 9) % n; if (LB.list[j]) { LB.i = j; break; } } lbShow(); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !LB.el.hidden) { e.stopPropagation(); lbClose(); } }, true);
+  const userOf = mi => { for (let k = mi - 1; k >= 0; k--) if (C.msgs[k].role === 'user') return C.msgs[k].img ? k : -1; return -1; };
+  /* «دقّق مرة ثانية»: نرسل نفس الصور ويراجع اقتراحاته صف صف، والقديمة تنستبدل */
+  function recheck(mi) {
+    if (C.busy) return;
+    const u = C.msgs[userOf(mi)], files = u && C.full.get(u.k);
+    if (!files) { toast('أرفق الصورة مرة ثانية'); return; }
+    send(false, { img: files, of: mi, show: '🔍 دقّق مرة ثانية',
+      text: 'دقّق: راجع المرفق صف صف مقابل اقتراحاتك في ردك السابق. صحّح أي تاريخ أو اسم أو مكان أو فئة غلط، وأضف أي صف فاتك، وشيل أي شي مو موجود في المرفق. أرجع القائمة الكاملة المصحّحة لكل المواعيد اللي لسه بانتظار الموافقة (مو الفرق بس)، وقل في reply وش اللي تغيّر بالضبط.' });
   }
   async function takeImage(list) {
     const files = [...(list && list.length != null ? list : [list])].filter(Boolean);
@@ -2364,7 +2449,7 @@ if (SHARED && ADMIN) (function () {
     p.hidden = false;
     p.innerHTML = '<div class="th">' + C.img.map((f, i) => '<span class="it">' + (f.pdf ? '<span class="pdf">PDF</span>' : '<img alt="" src="' + f.thumb + '">') + '<button type="button" data-rm="' + i + '" aria-label="إزالة المرفق ' + (i + 1) + '">×</button></span>').join('') +
       (n < MAX_FILES ? '<button type="button" class="more" id="aiImgMore" aria-label="أضف صفحة ثانية">＋</button>' : '') + '</div>' +
-      '<span class="lb">' + (n === 1 ? (C.img[0].pdf ? esc(C.img[0].name) : 'صورة مرفقة') : n + ' مرفقات') + ' — بقرأ كل المواعيد منها' + '</span>';
+      '<span class="lb">' + (n === 1 ? (C.img[0].pdf ? esc(C.img[0].name) : 'صورة مرفقة') : n + ' مرفقات') + ' — بقرأ كل المواعيد منها' + (C.img.some(f => f.parts) ? ' (الطويلة بقسمها أجزاء عشان تنقرأ أوضح)' : '') + '</span>';
   }
   $('#aiImgPrev').addEventListener('click', e => {
     const rm = e.target.closest('[data-rm]');
@@ -2459,7 +2544,7 @@ if (SHARED && ADMIN) (function () {
     const ch = C.msgs[mi].changes[ci], st = ch._st || 'pending';
     const r = st === 'pending' ? resolve(ch) : (ch._snap || resolve(ch));
     const title = ch.action === 'add' ? (r.next ? r.next.title : clean(ch.title)) : (r.cur ? r.cur.title : (ch._title || clean(ch.title) || 'موعد غير معروف'));
-    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + (st === 'pending' && ch.doubt ? ' dbt' : '') + (C.flash.has(mi + ':' + ci) ? ' flash' : '') + '" style="--i:' + ci + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span></div>';
+    let h = '<div class="aic' + (st !== 'pending' ? ' done' : '') + (st === 'pending' && ch.doubt ? ' dbt' : '') + (C.flash.has(mi + ':' + ci) ? ' flash' : '') + '" style="--i:' + ci + '" data-mi="' + mi + '" data-ci="' + ci + '"><div class="top">' + badge(ch, r) + '<span class="ttl">' + esc(title) + '</span>' + (st === 'pending' && ch.src && userOf(mi) >= 0 ? '<button type="button" class="look" data-act="look" title="افتح الصورة وقارن">🖼️ قارن</button>' : '') + '</div>';
     if (r.bad) return h + (st === 'pending' ? '<div class="warn">ما ينفع يتطبّق: ' + esc(r.bad) + '</div>' : '<div class="st no">' + (st === 'skipped' ? '✕ ألغيته' : '—') + '</div>') + '</div>';
     h += '<div class="rows">' + diffRows(r, ch) + '</div>';
     if (st === 'pending' && ch.src) h += '<div class="src"><span>من الصورة:</span> <bdi dir="auto">' + esc(ch.src) + '</bdi></div>';
@@ -2469,7 +2554,7 @@ if (SHARED && ADMIN) (function () {
       h += '<div class="acts"><button type="button" class="ok' + (ch.action === 'delete' ? ' del' : '') + '" data-act="apply">' + (ch.action === 'delete' ? 'تأكيد الحذف' : 'تطبيق') + '</button>' + (ch.action !== 'delete' ? '<button type="button" class="ed" data-act="edit" title="عدّل الاقتراح قبل ما تطبّقه">✏️ عدّل</button>' : '') + '<button type="button" data-act="skip">إلغاء</button></div>';
     } else if (st === 'applied') h += '<div class="st ok">✓ تم التطبيق' + (ch._undo ? '<button type="button" data-act="undo">تراجع</button>' : '') + '</div>';
     else if (st === 'undone') h += '<div class="st no">↩︎ تم التراجع</div>';
-    else h += '<div class="st no">✕ ألغيته</div>';
+    else h += '<div class="st no">' + (ch._rep ? '↻ استبدلته المراجعة' : '✕ ألغيته') + '</div>';
     return h + '</div>';
   }
 
@@ -2540,15 +2625,18 @@ if (SHARED && ADMIN) (function () {
     const spk = e.target.closest('.aispk');
     if (spk) { const mi = +spk.dataset.mi; if (V.speaking === mi) stopSpeak(); else { unlockTTS(); speak(spokenFor(C.msgs[mi]), mi); } return; }
     if (e.target.closest('.aicam')) { $('#aiFile').click(); return; }
+    const lb = e.target.closest('[data-lb]'); if (lb) { const p = lb.dataset.lb.split(':'); openLb(+p[0], +p[1]); return; }
+    const rc = e.target.closest('[data-rc]'); if (rc) { recheck(+rc.dataset.rc); return; }
     const chip = e.target.closest('.aichips button');
     if (chip) { if (chip.dataset.img) $('#aiFile').click(); else { TA.value = chip.dataset.q || chip.textContent; send(); } return; }
     const all = e.target.closest('[data-all]');
-    if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply') applyChanges(chs.map((c, ci) => ({ mi, ci }))); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
+    if (all) { const mi = +all.dataset.all, chs = C.msgs[mi].changes; if (all.dataset.act === 'apply' || all.dataset.act === 'clear') applyChanges(chs.map((c, ci) => ({ mi, ci })).filter(x => all.dataset.act === 'apply' || !chs[x.ci].doubt)); else { chs.forEach((c, ci) => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; C.flash.add(mi + ':' + ci); } }); save(); refreshGhosts(); drawMsgs(false); } return; }
     const b = e.target.closest('.aic [data-act]'); if (!b) return;
     const card = b.closest('.aic'), mi = +card.dataset.mi, ci = +card.dataset.ci, ch = C.msgs[mi].changes[ci];
     if (b.dataset.act === 'apply') applyChanges([{ mi, ci }]);
     else if (b.dataset.act === 'edit') editChange(mi, ci);
     else if (b.dataset.act === 'undo') undo([{ mi, ci }]);
+    else if (b.dataset.act === 'look') openLb(userOf(mi), Math.max(0, (ch.att || 1) - 1), ch.src);
     else { ch._st = 'skipped'; C.flash.add(mi + ':' + ci); save(); refreshGhosts(); drawMsgs(false); }
   });
 
@@ -2662,15 +2750,19 @@ if (SHARED && ADMIN) (function () {
     C.msgs.forEach((m, mi) => {
       const nw = mi >= C.seen ? (mi === C.noPop ? ' new nopop' : ' new') : ''; if (nw) fresh = true;
       if (m.role === 'user') {
-        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? ((m.thumbs && m.thumbs.length) ? '<span class="aithumbs">' + m.thumbs.map(t => t ? '<img alt="صورة مرفقة" src="' + t + '">' : '<span class="pdf">PDF</span>').join('') + '</span>' : m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
+        h += '<div class="aiw u' + nw + '"><div class="aib">' + (m.img ? ((m.thumbs && m.thumbs.length) ? '<span class="aithumbs">' + m.thumbs.map((t, ti) => t ? '<img alt="صورة مرفقة — اضغط لعرضها" data-lb="' + mi + ':' + ti + '" src="' + t + '">' : '<span class="pdf">PDF</span>').join('') + '</span>' : m.thumb ? '<img alt="صورة مرفقة" src="' + m.thumb + '">' : '<span class="ph">' + (m.pdf ? '📄 ' + esc(m.pdfName || 'ملف PDF') : '🖼️ صورة مرفقة') + '</span><br>') : '') + fmtText(m.text || '') + '</div><span class="aitime">' + (m.voice ? '🎤 ' : '') + hhmm(m.at) + '</span></div>';
         return;
       }
       const chs = m.changes || [];
       h += '<div class="aiw a' + nw + '" style="--n:' + chs.length + '"><div class="aib' + (m.err ? ' err' : '') + '">' + fmtText(m.text || '') + '</div>';
       if (m.mem) h += '<div class="aimem">🧠 ' + esc(m.mem) + '</div>';
+      const pl = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad), pend = pl.length;
+      const nDbt = pl.filter(c => c.doubt).length, nAdd = pl.filter(c => c.action === 'add').length, nUpd = pl.filter(c => c.action === 'update').length, nSk = (m.skipped || []).length;
+      if (m.fromImg && (pend || nSk)) h += '<div class="aisum">' + (nAdd ? '<span class="a">＋ ' + nAdd + ' جديد</span>' : '') + (nUpd ? '<span class="u">✎ ' + nUpd + ' تعديل</span>' : '') + (nDbt ? '<span class="d">🔎 ' + nDbt + ' تحتاج تأكيد</span>' : '') + (nSk ? '<span>⤼ ' + nSk + ' ما أضفتها</span>' : '') + '</div>';
       chs.forEach((c, ci) => { h += cardHtml(mi, ci); });
-      const pend = chs.filter(c => (c._st || 'pending') === 'pending' && !resolve(c).bad).length;
-      if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button><button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
+      if (pend > 1) h += '<div class="aiall"><button type="button" class="ok" data-all="' + mi + '" data-act="apply">تطبيق الكل (' + pend + ')</button>' + (nDbt && nDbt < pend ? '<button type="button" class="ok" data-all="' + mi + '" data-act="clear" title="يطبّق كل شي ما عدا اللي فيه شك">تطبيق الواضحة (' + (pend - nDbt) + ')</button>' : '') + '<button type="button" data-all="' + mi + '" data-act="skip">إلغاء الكل</button></div>';
+      if (nSk) h += '<details class="aiskip"><summary>⤼ صفوف شفتها وما اقترحتها (' + nSk + ')</summary><ul>' + m.skipped.map(x => '<li><bdi dir="auto">' + esc(x.src) + '</bdi>' + (x.why ? ' — <span>' + esc(x.why) + '</span>' : '') + '</li>').join('') + '</ul></details>';
+      if (mi === C.msgs.length - 1 && !C.busy && m.fromImg && !m.err) { const uu = C.msgs[userOf(mi)]; if (uu && C.full.has(uu.k)) h += '<div class="aiall"><button type="button" class="rc" data-rc="' + mi + '">🔍 دقّق مرة ثانية</button></div>'; }
       const refs = (m.refs || []).map(id => findEvent(id)).filter(Boolean);
       if (refs.length) h += '<div class="airefs">' + refs.map(e => '<button type="button" class="airef" data-ref="' + esc(e.id) + '" style="--c:' + e.bg + '"><span class="sw"></span><span class="t">' + (e.cat === 'para' ? PARA_MARK : '') + esc(e.title) + '</span><span class="d">' + esc(shortRange(e)) + '</span></button>').join('') + '</div>';
       if (m.share) h += '<div class="aishare"><span class="hd">📝 الرسالة جاهزة</span><div class="tx" dir="auto">' + esc(m.share) + '</div><div class="rw"><button type="button" class="wa" data-wa="' + mi + '">أرسل بالواتساب</button><button type="button" class="cp" data-cp="' + mi + '">📋 نسخ</button></div></div>';
@@ -2695,22 +2787,24 @@ if (SHARED && ADMIN) (function () {
       if (m.role === 'user' && m.img) t = (t ? t + '\n' : '') + (m.nImg > 1 ? '[أرفقت ' + m.nImg + ' صور/ملفات]' : m.pdf ? '[أرفقت ملف PDF]' : '[أرفقت صورة جدول]');
       if (m.role === 'assistant' && (m.changes || []).length) {
         const ST = { pending: 'بانتظار الموافقة', applied: 'طبّقها المشرف', skipped: 'ألغاها المشرف', undone: 'طبّقها ثم تراجع عنها' };
-        t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
+        t += '\n[التعديلات المقترحة: ' + m.changes.map(c => (c.action === 'add' ? 'إضافة «' + (c.title || '') + '» ' + (c.start || '') + (c.end && c.end !== c.start ? '→' + c.end : '') + (c.place ? ' في ' + c.place : '') + (c.time ? ' ' + c.time : '') + (c.cat ? ' [' + c.cat + (c.type ? '/' + c.type : '') + ']' : '') : (c.action === 'delete' ? 'حذف ' : 'تعديل ') + c.id + (c.start ? ' إلى ' + c.start + (c.end ? '→' + c.end : '') : '')) + ' — ' + ST[c._st || 'pending']).join('؛ ') + ']';
       }
       if (m.role === 'assistant' && m.share) t += '\n[الرسالة اللي جهّزتها:\n' + m.share + ']';
       return { role: m.role, text: t };
     });
   }
 
-  async function send(voice) {
+  async function send(voice, opt) {
     voice = voice === true || V.rev; V.rev = false;
-    const text = TA.value.trim(), img = C.img;
+    const text = opt ? opt.text : TA.value.trim(), img = opt ? opt.img : C.img;
     stopSpeak();
     if (C.busy || (!text && !img)) return;
-    if (!img && quickCommand(text, voice)) { TA.value = ''; autoSize(); setMic(); return; }
+    if (!opt && !img && quickCommand(text, voice)) { TA.value = ''; autoSize(); setMic(); return; }
     const hist = historyFor();
-    C.msgs.push({ role: 'user', text, img: !!img, thumbs: img ? img.map(f => f.thumb) : [], nImg: img ? img.length : 0, pdf: !!(img && img.length === 1 && img[0].pdf), pdfName: img && img.length === 1 && img[0].pdf ? img[0].name : '', voice, at: Date.now() });
-    TA.value = ''; autoSize(); C.img = null; drawImg(); setMic();
+    const key = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    if (img) C.full.set(key, img);
+    C.msgs.push({ role: 'user', text: opt ? opt.show : text, k: key, img: !!img, thumbs: img ? img.map(f => f.thumb) : [], nImg: img ? img.length : 0, pdf: !!(img && img.length === 1 && img[0].pdf), pdfName: img && img.length === 1 && img[0].pdf ? img[0].name : '', voice, at: Date.now() });
+    if (!opt) { TA.value = ''; autoSize(); C.img = null; drawImg(); } setMic();
     THINK = img ? THINK_IMG : THINK_TXT;
     C.busy = true; C.lastImg = img || null; C.ctl = new AbortController(); C.thinkN = 0; C.partial = ''; $('#aiSend').disabled = true; save(); drawMsgs();
     clearInterval(C.thinkT); C.thinkT = setInterval(() => { C.thinkN++; const el = M.querySelector('.aithink b'); if (el) el.textContent = THINK[Math.min(C.thinkN, THINK.length - 1)]; }, 3500);
@@ -2718,20 +2812,29 @@ if (SHARED && ADMIN) (function () {
       const body = { action: 'chat', text, history: hist };
       const vw = $('#periodTitle') && $('#periodTitle').textContent.trim(); if (vw) body.view = vw;
       if (voice) body.voice = true;
-      if (img) body.images = img.map(f => ({ data: f.b64, media: f.media }));
+      if (img) {
+        /* الصور الطويلة تنرسل أجزاء (لين 20 جزء بالمجموع) */
+        const tot = img.reduce((s, f) => s + (f.parts ? f.parts.length : 1), 0), useParts = tot <= 20;
+        body.images = img.flatMap((f, i) => {
+          const ps = useParts && f.parts ? f.parts : [f.b64];
+          return ps.map((d, j) => ({ data: d, media: f.media, label: 'المرفق ' + (i + 1) + (ps.length > 1 ? ' — جزء ' + (j + 1) + ' من ' + ps.length + ' (أجزاء متداخلة من نفس الصورة)' : '') }));
+        });
+      }
       const j = await apiStream(body, img ? 270000 : 150000, C.ctl, onStream);
       const changes = (Array.isArray(j.changes) ? j.changes : []).filter(c => c && ['add', 'update', 'delete'].includes(c.action));
       const refs = (Array.isArray(j.refs) ? j.refs : []).filter(x => typeof x === 'string').slice(0, 8);
       const sugs = (Array.isArray(j.suggestions) ? j.suggestions : []).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 40)).slice(0, 3);
       const share = typeof j.share === 'string' && j.share.trim() ? j.share.trim().slice(0, 4000) : '';
       if (C.partial) C.noPop = C.msgs.length;
-      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
+      const skipped = (Array.isArray(j.skipped) ? j.skipped : []).filter(x => x && typeof x.src === 'string' && x.src.trim()).map(x => ({ src: x.src.trim().slice(0, 140), why: String(x.why || '').trim().slice(0, 120) })).slice(0, 80);
+      if (opt && opt.of != null && C.msgs[opt.of]) (C.msgs[opt.of].changes || []).forEach(c => { if ((c._st || 'pending') === 'pending') { c._st = 'skipped'; c._rep = 1; } });
+      C.msgs.push({ role: 'assistant', text: j.reply || (changes.length ? 'هذي التعديلات المقترحة:' : 'تمام.'), changes, refs, sugs, share, skipped, fromImg: !!img, mem: typeof j.memory === 'string' ? j.memory.slice(0, 600) : '', model: j.model || '', at: Date.now() });
       C.lastImg = null;
     } catch (e) {
       if (e.message === '__stopped') {
         /* وقّفه: نرجّع طلبه للصندوق عشان يعدّله */
         const last = C.msgs[C.msgs.length - 1]; if (last && last.role === 'user') C.msgs.pop();
-        C.seen = Math.min(C.seen, C.msgs.length); TA.value = text; autoSize(); C.img = img || null; drawImg();
+        C.seen = Math.min(C.seen, C.msgs.length); if (!opt) { TA.value = text; autoSize(); C.img = img || null; drawImg(); }
         clearInterval(C.thinkT); C.busy = false; C.ctl = null; C.partial = ''; $('#aiSend').disabled = false; save(); drawMsgs(); setMic(); TA.focus();
         toast('وقّفته — عدّل طلبك وأرسله'); return;
       }
